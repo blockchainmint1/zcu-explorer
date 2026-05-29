@@ -72,11 +72,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "TXC Explorer — TEXITcoin Block Explorer" },
+      {
+        name: "description",
+        content:
+          "Browse blocks, transactions, and addresses on the TEXITcoin (TXC) network.",
+      },
+      { name: "author", content: "TXC Explorer" },
+      { property: "og:title", content: "TXC Explorer — TEXITcoin Block Explorer" },
+      {
+        property: "og:description",
+        content:
+          "Browse blocks, transactions, and addresses on the TEXITcoin (TXC) network.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
@@ -113,8 +121,72 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <div className="min-h-screen flex flex-col bg-background text-foreground">
+        <SiteHeader />
+        <main className="flex-1">
+          {/* Required: nested routes render here. */}
+          <Outlet />
+        </main>
+        <SiteFooter />
+      </div>
     </QueryClientProvider>
+  );
+}
+
+function SiteHeader() {
+  return (
+    <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-30">
+      <div className="mx-auto max-w-6xl px-4 h-14 flex items-center justify-between gap-6">
+        <Link to="/" className="flex items-center gap-2 group">
+          <span className="inline-block size-2.5 rounded-full bg-primary shadow-[0_0_12px_var(--color-primary)]" />
+          <span className="font-mono text-sm tracking-tight">
+            <span className="text-primary">TXC</span>
+            <span className="text-muted-foreground">/</span>explorer
+          </span>
+        </Link>
+        <nav className="flex items-center gap-5 text-sm text-muted-foreground">
+          <Link to="/" className="hover:text-foreground transition-colors" activeOptions={{ exact: true }} activeProps={{ className: "text-foreground" }}>
+            Home
+          </Link>
+          <a
+            href="https://texitcoin.org/build"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-foreground transition-colors"
+          >
+            API
+          </a>
+          <a
+            href="https://texitcoin.org"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-foreground transition-colors"
+          >
+            texitcoin.org
+          </a>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function SiteFooter() {
+  return (
+    <footer className="border-t border-border mt-16">
+      <div className="mx-auto max-w-6xl px-4 py-6 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-3">
+        <span>
+          Data from{" "}
+          <a
+            href="https://mempool.texitcoin.org"
+            target="_blank"
+            rel="noreferrer"
+            className="text-foreground hover:text-primary"
+          >
+            mempool.texitcoin.org
+          </a>
+        </span>
+        <span className="font-mono">Mined in Texas · 3-min blocks</span>
+      </div>
+    </footer>
   );
 }

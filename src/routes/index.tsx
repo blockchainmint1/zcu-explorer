@@ -1,29 +1,190 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery, useQuery } from "@tanstack/react-query";
+import {
+  api,
+  formatBytes,
+  formatDifficulty,
+  formatHashrate,
+  timeAgo,
+  type Block,
+} from "@/lib/txc-api";
+import { SearchBar } from "@/components/SearchBar";
+import { StatTile } from "@/components/StatTile";
+import { HashLink } from "@/components/HashLink";
+
+const blocksQO = queryOptions({
+  queryKey: ["blocks", "latest"],
+  queryFn: () => api.blocks(),
+  refetchInterval: 30_000,
+});
+const feesQO = queryOptions({
+  queryKey: ["fees"],
+  queryFn: () => api.fees(),
+  refetchInterval: 30_000,
+});
+const diffQO = queryOptions({
+  queryKey: ["difficulty-adjustment"],
+  queryFn: () => api.difficultyAdjustment(),
+  refetchInterval: 60_000,
+});
+const hashrateQO = queryOptions({
+  queryKey: ["hashrate", "3d"],
+  queryFn: () => api.hashrate3d(),
+  refetchInterval: 60_000,
+});
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Your App" },
-      { name: "description", content: "Replace this with a one-sentence description of your app." },
-      { property: "og:title", content: "Your App" },
-      { property: "og:description", content: "Replace this with a one-sentence description of your app." },
+      { title: "TXC Explorer — TEXITcoin Block Explorer" },
+      {
+        name: "description",
+        content:
+          "Live TEXITcoin (TXC) network stats and the latest confirmed blocks. Search by block, transaction, or address.",
+      },
+      {
+        property: "og:title",
+        content: "TXC Explorer — TEXITcoin Block Explorer",
+      },
+      {
+        property: "og:description",
+        content:
+          "Live TEXITcoin (TXC) network stats and the latest confirmed blocks.",
+      },
     ],
   }),
+  loader: ({ context: { queryClient } }) => {
+    queryClient.ensureQueryData(blocksQO);
+    queryClient.ensureQueryData(feesQO);
+    queryClient.ensureQueryData(diffQO);
+  },
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="mx-auto max-w-6xl px-4 py-10 space-y-10">
+      <section className="space-y-6">
+        <div className="space-y-2">
+          <span className="label-eyebrow">TEXITcoin · TXC</span>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+            The chain, <span className="text-primary">right now.</span>
+          </h1>
+          <p className="text-muted-foreground max-w-xl text-sm">
+            Browse blocks, transactions, and addresses on the TEXITcoin
+            network. 3-minute blocks. Sub-cent fees. Mined in Texas.
+          </p>
+        </div>
+        <SearchBar size="lg" />
+      </section>
+
+      <Stats />
+      <LatestBlocks />
     </div>
+  );
+}
+
+function Stats() {
+  const blocks = useSuspenseQuery(blocksQO).data;
+  const fees = useSuspenseQuery(feesQO).data;
+  const diff = useSuspenseQuery(diffQO).data;
+  const hashrate = useQuery(hashrateQO).data;
+
+  const tipHeight = blocks[0]?.height ?? 0;
+  const avgBlockTime =
+    blocks.length > 1
+      ? Math.round(
+          (blocks[0].timestamp - blocks[blocks.length - 1].timestamp) /
+            (blocks.length - 1),
+        )
+      : 0;
+
+  return (
+    <section className="space-y-3">
+      <h2 className="label-eyebrow">Network</h2>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <StatTile label="Block height" value={tipHeight.toLocaleString()} />
+        <StatTile
+          label="Hashrate (3d avg)"
+          value={hashrate ? formatHashrate(hashrate.currentHashrate) : "—"}
+        />
+        <StatTile
+          label="Difficulty"
+          value={formatDifficulty(blocks[0]?.difficulty ?? 0)}
+          sub={`${diff.difficultyChange >= 0 ? "+" : ""}${diff.difficultyChange.toFixed(2)}% in ${diff.remainingBlocks} blk`}
+        />
+        <StatTile
+          label="Fastest fee"
+          value={`${fees.fastestFee} sat/vB`}
+          sub={`econ ${fees.economyFee} · min ${fees.minimumFee}`}
+        />
+        <StatTile
+          label="Avg block time"
+          value={
+            avgBlockTime
+              ? `${Math.round(avgBlockTime / 60)}m ${avgBlockTime % 60}s`
+              : "—"
+          }
+          sub={`last ${blocks.length} blocks`}
+        />
+        <StatTile
+          label="Last block"
+          value={blocks[0] ? timeAgo(blocks[0].timestamp) : "—"}
+        />
+        <StatTile
+          label="Retarget"
+          value={`${diff.progressPercent.toFixed(1)}%`}
+          sub={`${diff.remainingBlocks} blocks left`}
+        />
+        <StatTile
+          label="Next retarget"
+          value={`#${diff.nextRetargetHeight.toLocaleString()}`}
+        />
+      </div>
+    </section>
+  );
+}
+
+function LatestBlocks() {
+  const blocks = useSuspenseQuery(blocksQO).data;
+  return (
+    <section className="space-y-3">
+      <h2 className="label-eyebrow">Latest blocks</h2>
+      <div className="border border-border bg-card overflow-hidden">
+        <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs text-muted-foreground border-b border-border bg-secondary/40">
+          <div className="col-span-2">Height</div>
+          <div className="col-span-2">Age</div>
+          <div className="col-span-1 text-right">Txs</div>
+          <div className="col-span-2 text-right">Size</div>
+          <div className="col-span-5">Hash</div>
+        </div>
+        {blocks.map((b: Block) => (
+          <div
+            key={b.id}
+            className="grid grid-cols-12 gap-2 px-4 py-2.5 text-sm border-b border-border last:border-b-0 hover:bg-secondary/30"
+          >
+            <div className="col-span-2 font-mono">
+              <Link
+                to="/block/$hash"
+                params={{ hash: b.id }}
+                className="text-primary hover:underline"
+              >
+                #{b.height.toLocaleString()}
+              </Link>
+            </div>
+            <div className="col-span-2 text-muted-foreground font-mono">
+              {timeAgo(b.timestamp)}
+            </div>
+            <div className="col-span-1 text-right font-mono">{b.tx_count}</div>
+            <div className="col-span-2 text-right font-mono text-muted-foreground">
+              {formatBytes(b.size)}
+            </div>
+            <div className="col-span-5 truncate">
+              <HashLink hash={b.id} kind="block" head={10} tail={10} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

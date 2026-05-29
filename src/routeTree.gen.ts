@@ -10,33 +10,63 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as TxTxidRouteImport } from './routes/tx.$txid'
+import { Route as BlockHashRouteImport } from './routes/block.$hash'
+import { Route as AddressAddressRouteImport } from './routes/address.$address'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TxTxidRoute = TxTxidRouteImport.update({
+  id: '/tx/$txid',
+  path: '/tx/$txid',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlockHashRoute = BlockHashRouteImport.update({
+  id: '/block/$hash',
+  path: '/block/$hash',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AddressAddressRoute = AddressAddressRouteImport.update({
+  id: '/address/$address',
+  path: '/address/$address',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/address/$address': typeof AddressAddressRoute
+  '/block/$hash': typeof BlockHashRoute
+  '/tx/$txid': typeof TxTxidRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/address/$address': typeof AddressAddressRoute
+  '/block/$hash': typeof BlockHashRoute
+  '/tx/$txid': typeof TxTxidRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/address/$address': typeof AddressAddressRoute
+  '/block/$hash': typeof BlockHashRoute
+  '/tx/$txid': typeof TxTxidRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/address/$address' | '/block/$hash' | '/tx/$txid'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/address/$address' | '/block/$hash' | '/tx/$txid'
+  id: '__root__' | '/' | '/address/$address' | '/block/$hash' | '/tx/$txid'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AddressAddressRoute: typeof AddressAddressRoute
+  BlockHashRoute: typeof BlockHashRoute
+  TxTxidRoute: typeof TxTxidRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,22 +78,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tx/$txid': {
+      id: '/tx/$txid'
+      path: '/tx/$txid'
+      fullPath: '/tx/$txid'
+      preLoaderRoute: typeof TxTxidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/block/$hash': {
+      id: '/block/$hash'
+      path: '/block/$hash'
+      fullPath: '/block/$hash'
+      preLoaderRoute: typeof BlockHashRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/address/$address': {
+      id: '/address/$address'
+      path: '/address/$address'
+      fullPath: '/address/$address'
+      preLoaderRoute: typeof AddressAddressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AddressAddressRoute: AddressAddressRoute,
+  BlockHashRoute: BlockHashRoute,
+  TxTxidRoute: TxTxidRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
