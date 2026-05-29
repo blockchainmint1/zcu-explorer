@@ -9,6 +9,8 @@ import {
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { Logo } from "@/components/Logo";
+import { SearchBar } from "@/components/SearchBar";
 
 function NotFoundComponent() {
   return (
@@ -134,25 +136,28 @@ function RootComponent() {
 }
 
 function SiteHeader() {
+  const router = useRouter();
+  const isHome = router.state.location.pathname === "/";
   return (
     <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-30">
-      <div className="mx-auto max-w-6xl px-4 h-14 flex items-center justify-between gap-6">
-        <Link to="/" className="flex items-center gap-2 group">
-          <span className="inline-block size-2.5 rounded-full bg-primary shadow-[0_0_12px_var(--color-primary)]" />
-          <span className="font-mono text-sm tracking-tight">
-            <span className="text-primary">TXC</span>
-            <span className="text-muted-foreground">/</span>explorer
+      <div className="mx-auto max-w-6xl px-4 h-14 flex items-center gap-4">
+        <Link to="/" className="flex items-center gap-3 shrink-0">
+          <Logo />
+          <span className="hidden sm:inline text-[10px] tracking-[0.18em] uppercase text-muted-foreground border-l border-border pl-3">
+            Block Explorer
           </span>
         </Link>
-        <nav className="flex items-center gap-5 text-sm text-muted-foreground">
-          <Link to="/" className="hover:text-foreground transition-colors" activeOptions={{ exact: true }} activeProps={{ className: "text-foreground" }}>
-            Home
-          </Link>
+        {!isHome && (
+          <div className="flex-1 max-w-xl ml-2">
+            <SearchBar />
+          </div>
+        )}
+        <nav className="ml-auto flex items-center gap-5 text-sm text-muted-foreground">
           <a
             href="https://texitcoin.org/build"
             target="_blank"
             rel="noreferrer"
-            className="hover:text-foreground transition-colors"
+            className="hover:text-foreground transition-colors hidden sm:inline"
           >
             API
           </a>
@@ -160,7 +165,7 @@ function SiteHeader() {
             href="https://texitcoin.org"
             target="_blank"
             rel="noreferrer"
-            className="hover:text-foreground transition-colors"
+            className="hover:text-foreground transition-colors hidden sm:inline"
           >
             texitcoin.org
           </a>
