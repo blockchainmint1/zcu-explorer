@@ -164,10 +164,13 @@ function LatestBlocks() {
             className="grid grid-cols-12 gap-2 px-4 py-2.5 text-sm border-b border-border last:border-b-0 hover:bg-secondary/30"
           >
             <div className="col-span-2 font-mono">
-              <HashLink hash={b.id} kind="block" head={0} tail={0} className="!text-primary">
-                {""}
-              </HashLink>
-              <span className="text-primary">#{b.height.toLocaleString()}</span>
+              <Link
+                to="/block/$hash"
+                params={{ hash: b.id }}
+                className="text-primary hover:underline"
+              >
+                #{b.height.toLocaleString()}
+              </Link>
             </div>
             <div className="col-span-2 text-muted-foreground font-mono">
               {timeAgo(b.timestamp)}
