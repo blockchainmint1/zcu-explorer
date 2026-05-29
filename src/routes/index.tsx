@@ -11,6 +11,8 @@ import {
 import { SearchBar } from "@/components/SearchBar";
 import { StatTile } from "@/components/StatTile";
 import { HashLink } from "@/components/HashLink";
+import { getTxcMarketData, formatUsd } from "@/lib/coingecko";
+import { HashrateSparkline } from "@/components/HashrateSparkline";
 
 const blocksQO = queryOptions({
   queryKey: ["blocks", "latest"],
@@ -31,6 +33,12 @@ const hashrateQO = queryOptions({
   queryKey: ["hashrate", "3d"],
   queryFn: () => api.hashrate3d(),
   refetchInterval: 60_000,
+});
+const marketQO = queryOptions({
+  queryKey: ["market", "txc"],
+  queryFn: () => getTxcMarketData(),
+  refetchInterval: 60_000,
+  retry: 1,
 });
 
 export const Route = createFileRoute("/")({
@@ -67,20 +75,74 @@ function Index() {
       <section className="space-y-6">
         <div className="space-y-2">
           <span className="label-eyebrow">TEXITcoin · TXC</span>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+          <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight">
             The chain, <span className="text-primary">right now.</span>
           </h1>
           <p className="text-muted-foreground max-w-xl text-sm">
-            Browse blocks, transactions, and addresses on the TEXITcoin
-            network. 3-minute blocks. Sub-cent fees. Mined in Texas.
+            Honest money, mined in Texas. Browse blocks, transactions, and
+            addresses on the TEXITcoin network. 3-minute blocks. Sub-cent fees.
           </p>
         </div>
         <SearchBar size="lg" />
       </section>
 
+      <Market />
       <Stats />
       <LatestBlocks />
     </div>
+  );
+}
+
+function Market() {
+  const market = useQuery(marketQO).data;
+  const hashrate = useQuery(hashrateQO).data;
+  if (!market) return null;
+  const change = market.priceChange24h;
+  const changeColor =
+    change >= 0 ? "text-emerald-400" : "text-destructive";
+  const changeSign = change >= 0 ? "+" : "";
+  return (
+    <section className="space-y-3">
+      <h2 className="label-eyebrow">Market</h2>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatTile
+          label="Price (USD)"
+          value={formatUsd(market.priceUsd)}
+          sub={
+            <span className={`${changeColor}`}>
+              {changeSign}
+              {change.toFixed(2)}% 24h
+            </span>
+          }
+        />
+        <StatTile
+          label="Market cap"
+          value={formatUsd(market.marketCapUsd, { compact: true })}
+        />
+        <StatTile
+          label="Circulating supply"
+          value={`${Math.round(market.circulatingSupply).toLocaleString()} TXC`}
+          sub={
+            market.totalSupply
+              ? `of ${Math.round(market.totalSupply).toLocaleString()} max`
+              : undefined
+          }
+        />
+        <div className="border border-border bg-card p-4 flex flex-col gap-1.5">
+          <span className="label-eyebrow">Hashrate · 3d</span>
+          {hashrate ? (
+            <>
+              <HashrateSparkline data={hashrate} />
+              <span className="text-xs text-muted-foreground font-mono">
+                trailing 72 hours
+              </span>
+            </>
+          ) : (
+            <span className="font-mono text-sm text-muted-foreground">—</span>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
