@@ -1,4 +1,4 @@
-const BASE = "https://mempool.texitcoin.org";
+const BASE = "https://api.mempool.texitcoin.org";
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}${path}`);
@@ -111,16 +111,16 @@ export interface HashrateResponse {
 }
 
 export const api = {
-  tipHeight: () => get<number>(`/api/blocks/tip/height`),
+  tipHeight: () => get<number>(`/api/v1/blocks/tip/height`),
   blocks: (startHeight?: number) =>
-    get<Block[]>(startHeight != null ? `/api/blocks/${startHeight}` : `/api/blocks`),
-  block: (hash: string) => get<Block>(`/api/block/${hash}`),
-  blockTxids: (hash: string) => get<string[]>(`/api/block/${hash}/txids`),
+    get<Block[]>(startHeight != null ? `/api/v1/blocks/${startHeight}` : `/api/v1/blocks`),
+  block: (hash: string) => get<Block>(`/api/v1/block/${hash}`),
+  blockTxids: (hash: string) => get<string[]>(`/api/v1/block/${hash}/txids`),
   blockHashByHeight: (height: number) =>
-    get<string>(`/api/block-height/${height}`),
-  tx: (txid: string) => get<Tx>(`/api/tx/${txid}`),
-  address: (address: string) => get<AddressInfo>(`/api/address/${address}`),
-  addressTxs: (address: string) => get<Tx[]>(`/api/address/${address}/txs`),
+    get<string>(`/api/v1/block-height/${height}`),
+  tx: (txid: string) => get<Tx>(`/api/v1/tx/${txid}`),
+  address: (address: string) => get<AddressInfo>(`/api/v1/address/${address}`),
+  addressTxs: (address: string) => get<Tx[]>(`/api/v1/address/${address}/txs`),
   fees: () => get<RecommendedFees>(`/api/v1/fees/recommended`),
   hashrate3d: () => get<HashrateResponse>(`/api/v1/mining/hashrate/3d`),
   difficultyAdjustment: () =>
