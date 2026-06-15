@@ -377,15 +377,60 @@ function Stats() {
           label="Last block"
           value={blocks[0] ? <TimeAgo unix={blocks[0].timestamp} /> : "—"}
         />
-        <StatTile
-          label="Retarget"
-          value={`${diff.progressPercent.toFixed(1)}%`}
-          sub={`${diff.remainingBlocks} blocks left`}
-        />
-        <StatTile
-          label="Next retarget"
-          value={`#${diff.nextRetargetHeight.toLocaleString()}`}
-        />
+      </div>
+      <RetargetCard diff={diff} />
+    </section>
+  );
+}
+
+function RetargetCard({ diff }: { diff: { progressPercent: number; difficultyChange: number; remainingBlocks: number; estimatedRetargetDate: number; nextRetargetHeight: number } }) {
+  const changeColor = diff.difficultyChange >= 0 ? "text-emerald-400" : "text-destructive";
+  const changeSign = diff.difficultyChange >= 0 ? "+" : "";
+  const eta = new Date(diff.estimatedRetargetDate * 1000);
+  const now = Date.now();
+  const msLeft = Math.max(0, eta.getTime() - now);
+  const hours = Math.floor(msLeft / 3600000);
+  const minutes = Math.floor((msLeft % 3600000) / 60000);
+
+  return (
+    <div className="border border-border bg-card p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <span className="label-eyebrow">Difficulty retarget</span>
+        <span className={`text-xs font-mono ${changeColor}`}>
+          {changeSign}{diff.difficultyChange.toFixed(2)}% est.
+        </span>
+      </div>
+      <div className="space-y-1">
+        <div className="flex justify-between text-xs text-muted-foreground font-mono">
+          <span>Block #{diff.nextRetargetHeight - 2016}</span>
+          <span>#{diff.nextRetargetHeight.toLocaleString()}</span>
+        </div>
+        <div className="h-2 bg-secondary rounded-full overflow-hidden">
+          <div
+            className="h-full bg-primary transition-all"
+            style={{ width: `${diff.progressPercent}%` }}
+          />
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-4 text-sm">
+        <div>
+          <span className="label-eyebrow">Blocks left</span>
+          <div className="font-mono text-lg">{diff.remainingBlocks.toLocaleString()}</div>
+        </div>
+        <div>
+          <span className="label-eyebrow">Est. time</span>
+          <div className="font-mono text-lg">
+            {hours}h {minutes}m
+          </div>
+        </div>
+        <div>
+          <span className="label-eyebrow">Progress</span>
+          <div className="font-mono text-lg">{diff.progressPercent.toFixed(1)}%</div>
+        </div>
+      </div>
+    </div>
+  );
+}
       </div>
     </section>
   );
