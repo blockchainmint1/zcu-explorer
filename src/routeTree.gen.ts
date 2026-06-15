@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as RichlistRouteImport } from './routes/richlist'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as NetworkRouteImport } from './routes/network'
 import { Route as MovementRouteImport } from './routes/movement'
@@ -23,6 +24,11 @@ import { Route as AddressAddressRouteImport } from './routes/address.$address'
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RichlistRoute = RichlistRouteImport.update({
+  id: '/richlist',
+  path: '/richlist',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/movement': typeof MovementRoute
   '/network': typeof NetworkRoute
   '/privacy': typeof PrivacyRoute
+  '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
   '/block/$hash': typeof BlockHashRoute
@@ -90,6 +97,7 @@ export interface FileRoutesByTo {
   '/movement': typeof MovementRoute
   '/network': typeof NetworkRoute
   '/privacy': typeof PrivacyRoute
+  '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
   '/block/$hash': typeof BlockHashRoute
@@ -103,6 +111,7 @@ export interface FileRoutesById {
   '/movement': typeof MovementRoute
   '/network': typeof NetworkRoute
   '/privacy': typeof PrivacyRoute
+  '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
   '/block/$hash': typeof BlockHashRoute
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
     | '/movement'
     | '/network'
     | '/privacy'
+    | '/richlist'
     | '/terms'
     | '/address/$address'
     | '/block/$hash'
@@ -129,6 +139,7 @@ export interface FileRouteTypes {
     | '/movement'
     | '/network'
     | '/privacy'
+    | '/richlist'
     | '/terms'
     | '/address/$address'
     | '/block/$hash'
@@ -141,6 +152,7 @@ export interface FileRouteTypes {
     | '/movement'
     | '/network'
     | '/privacy'
+    | '/richlist'
     | '/terms'
     | '/address/$address'
     | '/block/$hash'
@@ -154,6 +166,7 @@ export interface RootRouteChildren {
   MovementRoute: typeof MovementRoute
   NetworkRoute: typeof NetworkRoute
   PrivacyRoute: typeof PrivacyRoute
+  RichlistRoute: typeof RichlistRoute
   TermsRoute: typeof TermsRoute
   AddressAddressRoute: typeof AddressAddressRoute
   BlockHashRoute: typeof BlockHashRoute
@@ -167,6 +180,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/richlist': {
+      id: '/richlist'
+      path: '/richlist'
+      fullPath: '/richlist'
+      preLoaderRoute: typeof RichlistRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -242,6 +262,7 @@ const rootRouteChildren: RootRouteChildren = {
   MovementRoute: MovementRoute,
   NetworkRoute: NetworkRoute,
   PrivacyRoute: PrivacyRoute,
+  RichlistRoute: RichlistRoute,
   TermsRoute: TermsRoute,
   AddressAddressRoute: AddressAddressRoute,
   BlockHashRoute: BlockHashRoute,
