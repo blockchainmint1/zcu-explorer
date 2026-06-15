@@ -5,6 +5,7 @@ import {
   formatBytes,
   formatDifficulty,
   formatHashrate,
+  formatSats,
   type Block,
 } from "@/lib/txc-api";
 import { SearchBar } from "@/components/SearchBar";
@@ -52,6 +53,11 @@ const hashpsQO = queryOptions({
   queryFn: () => getNetworkHashps(),
   refetchInterval: 60_000,
   retry: 1,
+});
+const rewardQO = queryOptions({
+  queryKey: ["mining", "reward-stats", 100],
+  queryFn: () => api.rewardStats(100),
+  refetchInterval: 120_000,
 });
 
 export const Route = createFileRoute("/")({
@@ -101,6 +107,7 @@ function Index() {
 
       <Market />
       <Stats />
+      <Mining />
       <LatestBlocks />
     </div>
   );
