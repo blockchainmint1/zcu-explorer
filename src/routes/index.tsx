@@ -429,6 +429,7 @@ function RetargetCard({ diff }: { diff: { progressPercent: number; difficultyCha
         </div>
       </div>
     </div>
+  );
 }
 
 function LatestBlocks() {
