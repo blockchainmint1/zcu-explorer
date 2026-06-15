@@ -35,7 +35,7 @@ export const Route = createFileRoute("/richlist")({
 });
 
 const PAGE_SIZE = 100;
-const SLICE_COLORS = ["hsl(var(--primary))", "hsl(var(--chart-2, 142 71% 45%))", "hsl(var(--muted-foreground))"];
+const SLICE_COLORS = ["#F43F5E", "#FBBF24", "#2DD4BF"];
 
 function RichlistPage() {
   const { data } = useSuspenseQuery(richlistQO);
