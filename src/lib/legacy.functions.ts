@@ -67,22 +67,6 @@ export const getLargeMovements = createServerFn({ method: "GET" })
     ),
   );
 
-// Approximate circulating supply (in sats) from a Bitcoin-style halving schedule:
-// 50 TXC subsidy, halving every 210,000 blocks.
-function circulatingSatsAtHeight(height: number): number {
-  const HALVING = 210_000;
-  let subsidy = 50;
-  let totalTxc = 0;
-  let remaining = height;
-  while (remaining > 0 && subsidy > 1e-8) {
-    const take = Math.min(remaining, HALVING);
-    totalTxc += take * subsidy;
-    remaining -= take;
-    subsidy /= 2;
-  }
-  return Math.round(totalTxc * 1e8);
-}
-
 interface UpstreamRichlist {
   computed_at: number;
   indexed_tip: number;
@@ -106,7 +90,18 @@ export const getRichlist = createServerFn({ method: "GET" })
     );
     if (!res.ok) return { entries: [], source: "none", supplySats: 0, indexedTip: 0 };
     const snap = (await res.json()) as UpstreamRichlist;
-    const supplySats = circulatingSatsAtHeight(snap.indexed_tip);
+    // Authoritative circulating supply from the legacy explorer (TXC).
+    let supplyTxc = 0;
+    try {
+      supplyTxc = Number(await fetchText("ext/getmoneysupply")) || 0;
+    } catch {
+      supplyTxc = 0;
+    }
+    // Fallback: sum of returned balances if supply lookup fails (will under-report).
+    const supplySats =
+      supplyTxc > 0
+        ? Math.round(supplyTxc * 1e8)
+        : snap.entries.reduce((acc, e) => acc + e.balance, 0);
     const entries: RichlistEntry[] = snap.entries.map((e, idx) => ({
       rank: idx + 1,
       address: e.address,
