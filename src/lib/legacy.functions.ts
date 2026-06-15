@@ -94,12 +94,17 @@ export const getRichlist = createServerFn({ method: "GET" })
   .inputValidator((input: { count?: number } | undefined) => ({
     count: Math.min(500, Math.max(1, input?.count ?? 100)),
   }))
-  .handler(async ({ data }): Promise<{ entries: RichlistEntry[]; source: string }> => {
+  .handler(async ({ data }): Promise<{
+    entries: RichlistEntry[];
+    source: string;
+    supplySats: number;
+    indexedTip: number;
+  }> => {
     const res = await fetch(
       `https://api.mempool.texitcoin.org/api/address/_richlist?limit=${data.count}`,
       { headers: { accept: "application/json" } },
     );
-    if (!res.ok) return { entries: [], source: "none" };
+    if (!res.ok) return { entries: [], source: "none", supplySats: 0, indexedTip: 0 };
     const snap = (await res.json()) as UpstreamRichlist;
     const supplySats = circulatingSatsAtHeight(snap.indexed_tip);
     const entries: RichlistEntry[] = snap.entries.map((e, idx) => ({
@@ -108,5 +113,5 @@ export const getRichlist = createServerFn({ method: "GET" })
       balance: e.balance,
       percent: supplySats > 0 ? (e.balance / supplySats) * 100 : 0,
     }));
-    return { entries, source: "indexer" };
+    return { entries, source: "indexer", supplySats, indexedTip: snap.indexed_tip };
   });
