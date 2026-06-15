@@ -58,7 +58,10 @@ export function SparkChart({
             labelStyle={{ color: "var(--muted-foreground)", fontSize: 10 }}
             itemStyle={{ color: "var(--foreground)" }}
             formatter={(v: number) => [formatY(v), ""]}
-            labelFormatter={(v: number) => formatX(v)}
+            labelFormatter={(_v: number, payload: any) => {
+              const x = payload?.[0]?.payload?.x;
+              return x != null ? formatX(x) : "";
+            }}
             separator=""
           />
           <Area
