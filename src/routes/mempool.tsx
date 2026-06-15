@@ -103,6 +103,45 @@ function MempoolPage() {
           </div>
         </div>
       </section>
+
+      <section className="space-y-3">
+        <h2 className="label-eyebrow">Fee distribution · sat/vB</h2>
+        <FeeHistogram histogram={m.fee_histogram} />
+      </section>
+    </div>
+  );
+}
+
+function FeeHistogram({
+  histogram,
+}: {
+  histogram: [number, number][];
+}) {
+  if (!histogram.length) {
+    return (
+      <div className="border border-border bg-card p-6 text-sm text-muted-foreground text-center">
+        No fee histogram data available.
+      </div>
+    );
+  }
+  // fee_histogram is array of [feeRate, vsize] tuples, sorted by feeRate ascending
+  const maxVsize = Math.max(1, ...histogram.map(([, v]) => v));
+  return (
+    <div className="border border-border bg-card p-4 space-y-3">
+      <div className="flex items-end gap-0.5 h-32">
+        {histogram.map(([rate, vsize], i) => (
+          <div
+            key={`${rate}-${i}`}
+            title={`${rate}+ sat/vB — ${vsize.toLocaleString()} vbytes`}
+            className="flex-1 bg-primary/60 hover:bg-primary transition-colors"
+            style={{ height: `${(vsize / maxVsize) * 100}%` }}
+          />
+        ))}
+      </div>
+      <div className="text-xs text-muted-foreground font-mono flex justify-between">
+        <span>low fee</span>
+        <span>high fee</span>
+      </div>
     </div>
   );
 }
