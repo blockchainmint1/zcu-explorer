@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery, useQuery } from "@tanstack/react-query";
-import { api, formatBytes, timeAgo, shortHash } from "@/lib/txc-api";
+import { api, formatBytes, formatSats, shortHash } from "@/lib/txc-api";
 import { HashLink } from "@/components/HashLink";
+import { TimeAgo } from "@/components/TimeAgo";
 
 const blockQO = (hash: string) =>
   queryOptions({ queryKey: ["block", hash], queryFn: () => api.block(hash) });
@@ -10,6 +11,11 @@ const txidsQO = (hash: string) =>
     queryKey: ["block-txids", hash],
     queryFn: () => api.blockTxids(hash),
   });
+const tipQO = queryOptions({
+  queryKey: ["blocks", "tip-height"],
+  queryFn: () => api.tipHeight(),
+  refetchInterval: 30_000,
+});
 
 export const Route = createFileRoute("/block/$hash")({
   head: ({ params }) => ({
@@ -32,6 +38,8 @@ function BlockPage() {
   const { hash } = Route.useParams();
   const block = useSuspenseQuery(blockQO(hash)).data;
   const txids = useQuery(txidsQO(hash)).data;
+  const tip = useQuery(tipQO).data ?? block.height;
+  const confirmations = Math.max(0, tip - block.height + 1);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 space-y-8">
@@ -45,17 +53,52 @@ function BlockPage() {
         </p>
       </div>
 
+      {block.extras?.pool && (
+        <div className="border border-primary/40 bg-primary/5 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="label-eyebrow">Mined by</span>
+            <div className="text-lg font-semibold mt-0.5">
+              {block.extras.pool.name}
+            </div>
+          </div>
+          {block.extras.reward != null && (
+            <div className="text-right">
+              <span className="label-eyebrow">Reward</span>
+              <div className="font-mono text-lg">
+                {formatSats(block.extras.reward)}
+              </div>
+              {block.extras.totalFees != null && (
+                <div className="text-xs text-muted-foreground font-mono">
+                  fees {formatSats(block.extras.totalFees)}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <Field label="Confirmations">
+          <span className={confirmations >= 6 ? "text-emerald-400" : "text-primary"}>
+            {confirmations.toLocaleString()}
+          </span>
+        </Field>
         <Field label="Timestamp">
           {new Date(block.timestamp * 1000).toUTCString()}
           <div className="text-xs text-muted-foreground">
-            {timeAgo(block.timestamp)}
+            <TimeAgo unix={block.timestamp} />
           </div>
         </Field>
         <Field label="Transactions">{block.tx_count}</Field>
         <Field label="Size">{formatBytes(block.size)}</Field>
         <Field label="Weight">{block.weight.toLocaleString()} WU</Field>
         <Field label="Difficulty">{block.difficulty.toLocaleString()}</Field>
+        {block.extras?.avgFee != null && (
+          <Field label="Avg fee">{block.extras.avgFee} sat/vB</Field>
+        )}
+        {block.extras?.medianFee != null && (
+          <Field label="Median fee">{block.extras.medianFee} sat/vB</Field>
+        )}
         <Field label="Nonce">{block.nonce}</Field>
         <Field label="Version">{block.version}</Field>
         <Field label="Bits">{block.bits}</Field>
@@ -68,12 +111,9 @@ function BlockPage() {
         <Field label="Previous block" wide>
           <HashLink hash={block.previousblockhash} kind="block" full />
         </Field>
-        {block.extras?.pool && (
-          <Field label="Pool">{block.extras.pool.name}</Field>
-        )}
       </div>
 
-      <div className="flex gap-3 text-sm">
+      <div className="flex flex-wrap gap-3 text-sm">
         <Link
           to="/block/$hash"
           params={{ hash: block.previousblockhash }}
@@ -81,6 +121,9 @@ function BlockPage() {
         >
           ← Prev block
         </Link>
+        {block.height < tip && (
+          <NextBlockLink height={block.height + 1} />
+        )}
       </div>
 
       <section className="space-y-3">
@@ -106,6 +149,23 @@ function BlockPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+function NextBlockLink({ height }: { height: number }) {
+  const { data } = useQuery({
+    queryKey: ["block-hash-by-height", height],
+    queryFn: () => api.blockHashByHeight(height),
+  });
+  if (!data) return null;
+  return (
+    <Link
+      to="/block/$hash"
+      params={{ hash: data }}
+      className="border border-border bg-card px-3 py-2 hover:border-primary font-mono"
+    >
+      Next block →
+    </Link>
   );
 }
 
