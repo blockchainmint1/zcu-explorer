@@ -1,0 +1,114 @@
+import { createServerFn } from "@tanstack/react-start";
+
+export interface MarketData {
+  priceUsd: number;
+  marketCapUsd: number;
+  circulatingSupply: number;
+  totalSupply: number | null;
+  maxSupply: number | null;
+  priceChange24h: number;
+  priceChange7d: number | null;
+  volume24hUsd: number;
+  rank: number | null;
+  lastUpdated: string;
+  source: "coinmarketcap" | "coingecko" | "none";
+}
+
+const EMPTY: MarketData = {
+  priceUsd: 0,
+  marketCapUsd: 0,
+  circulatingSupply: 0,
+  totalSupply: null,
+  maxSupply: null,
+  priceChange24h: 0,
+  priceChange7d: null,
+  volume24hUsd: 0,
+  rank: null,
+  lastUpdated: "",
+  source: "none",
+};
+
+async function fromCmc(apiKey: string): Promise<MarketData | null> {
+  const url =
+    "https://pro-api.coinmarketcap.com/v1/cryptocurrency/quotes/latest?symbol=TXC&convert=USD";
+  const res = await fetch(url, {
+    headers: {
+      "X-CMC_PRO_API_KEY": apiKey,
+      accept: "application/json",
+    },
+  });
+  if (!res.ok) return null;
+  const j: any = await res.json();
+  // Symbol responses come back as an array keyed by symbol. Pick the entry
+  // whose slug looks like texitcoin in case CMC ever lists a colliding TXC.
+  const arr = j?.data?.TXC;
+  if (!arr) return null;
+  const list: any[] = Array.isArray(arr) ? arr : [arr];
+  const coin =
+    list.find((c) => String(c?.slug ?? "").toLowerCase().includes("texit")) ??
+    list[0];
+  if (!coin) return null;
+  const q = coin.quote?.USD ?? {};
+  return {
+    priceUsd: q.price ?? 0,
+    marketCapUsd: q.market_cap ?? 0,
+    circulatingSupply: coin.circulating_supply ?? 0,
+    totalSupply: coin.total_supply ?? null,
+    maxSupply: coin.max_supply ?? null,
+    priceChange24h: q.percent_change_24h ?? 0,
+    priceChange7d: q.percent_change_7d ?? null,
+    volume24hUsd: q.volume_24h ?? 0,
+    rank: coin.cmc_rank ?? null,
+    lastUpdated: q.last_updated ?? coin.last_updated ?? "",
+    source: "coinmarketcap",
+  };
+}
+
+async function fromCoinGecko(): Promise<MarketData | null> {
+  const res = await fetch(
+    "https://api.coingecko.com/api/v3/coins/texitcoin?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false",
+  );
+  if (!res.ok) return null;
+  const j: any = await res.json();
+  const m = j.market_data ?? {};
+  const priceUsd = m.current_price?.usd ?? 0;
+  const totalSupply = m.total_supply ?? null;
+  let circulating = m.circulating_supply ?? 0;
+  if (!circulating && totalSupply) circulating = totalSupply;
+  let mcap = m.market_cap?.usd ?? 0;
+  if (!mcap && circulating && priceUsd) mcap = priceUsd * circulating;
+  return {
+    priceUsd,
+    marketCapUsd: mcap,
+    circulatingSupply: circulating,
+    totalSupply,
+    maxSupply: m.max_supply ?? null,
+    priceChange24h: m.price_change_percentage_24h ?? 0,
+    priceChange7d: m.price_change_percentage_7d ?? null,
+    volume24hUsd: m.total_volume?.usd ?? 0,
+    rank: j.market_cap_rank ?? null,
+    lastUpdated: m.last_updated ?? "",
+    source: "coingecko",
+  };
+}
+
+export const getMarketData = createServerFn({ method: "GET" }).handler(
+  async (): Promise<MarketData> => {
+    const key = process.env.CMC_API;
+    if (key) {
+      try {
+        const cmc = await fromCmc(key);
+        if (cmc && cmc.priceUsd > 0) return cmc;
+      } catch (err) {
+        console.error("CMC fetch failed:", err);
+      }
+    }
+    try {
+      const cg = await fromCoinGecko();
+      if (cg) return cg;
+    } catch (err) {
+      console.error("CoinGecko fetch failed:", err);
+    }
+    return EMPTY;
+  },
+);
