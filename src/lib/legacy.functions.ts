@@ -33,6 +33,13 @@ export interface LegacyMovement {
   timestamp: number;
 }
 
+export interface RichlistEntry {
+  rank: number;
+  address: string;
+  balance: number;
+  percent: number;
+}
+
 export const getConnectionCount = createServerFn({ method: "GET" }).handler(
   async () => Number(await fetchText("api/getconnectioncount")) || 0,
 );
@@ -59,3 +66,36 @@ export const getLargeMovements = createServerFn({ method: "GET" })
       `ext/getlasttxs/0/${data.min}/${data.count}`,
     ),
   );
+
+export const getRichlist = createServerFn({ method: "GET" })
+  .inputValidator((input: { count?: number } | undefined) => ({
+    count: Math.min(250, Math.max(1, input?.count ?? 100)),
+  }))
+  .handler(async ({ data }): Promise<{ entries: RichlistEntry[]; source: string }> => {
+    const count = data.count;
+    // eIquidus-style endpoints — try a few common patterns
+    const paths = [
+      `ext/getrichlist/${count}`,
+      `api/getrichlist/${count}`,
+    ];
+    for (const path of paths) {
+      try {
+        const text = await fetchText(path);
+        const parsed = JSON.parse(text);
+        if (Array.isArray(parsed)) {
+          const entries: RichlistEntry[] = parsed.map((item: any, idx: number) => ({
+            rank: item.rank ?? idx + 1,
+            address: item.address ?? "",
+            balance: Number(item.balance ?? 0),
+            percent: Number(item.percent ?? 0),
+          }));
+          if (entries.length && entries[0].address) {
+            return { entries, source: "legacy" };
+          }
+        }
+      } catch {
+        // try next path
+      }
+    }
+    return { entries: [], source: "none" };
+  });
