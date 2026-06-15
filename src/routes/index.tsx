@@ -215,12 +215,14 @@ function ChartCard({
   value,
   change,
   up,
+  source,
   children,
 }: {
   label: string;
   value: React.ReactNode;
   change: number;
   up: boolean;
+  source?: string;
   children: React.ReactNode;
 }) {
   const changeColor = up ? "text-emerald-400" : "text-destructive";
@@ -228,10 +230,17 @@ function ChartCard({
     <div className="border border-border bg-card p-4 space-y-3">
       <div className="flex items-baseline justify-between">
         <span className="label-eyebrow">{label}</span>
-        <span className={`text-xs font-mono ${changeColor}`}>
-          {up ? "+" : ""}
-          {change.toFixed(2)}%
-        </span>
+        <div className="flex items-center gap-2">
+          {source && (
+            <span className="text-[10px] tracking-wider text-muted-foreground/60 font-mono uppercase">
+              {source}
+            </span>
+          )}
+          <span className={`text-xs font-mono ${changeColor}`}>
+            {up ? "+" : ""}
+            {change.toFixed(2)}%
+          </span>
+        </div>
       </div>
       <div className="text-2xl font-semibold tracking-tight font-mono">
         {value}
