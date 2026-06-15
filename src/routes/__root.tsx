@@ -170,6 +170,7 @@ function SiteHeader() {
             { to: "/mempool" as const, label: "Mempool" },
             { to: "/movement" as const, label: "Movement" },
             { to: "/network" as const, label: "Network" },
+            { to: "/richlist" as const, label: "Richlist" },
             { to: "/api" as const, label: "API" },
           ].map((l) => (
             <Link
