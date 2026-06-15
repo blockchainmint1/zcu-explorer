@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import { QRCodeSVG } from "qrcode.react";
 import { api, formatSats, shortHash, timeAgo } from "@/lib/txc-api";
 import { HashLink } from "@/components/HashLink";
+import { Copy, Check } from "lucide-react";
+import { useState } from "react";
 
 const addrQO = (address: string) =>
   queryOptions({
