@@ -67,35 +67,46 @@ export const getLargeMovements = createServerFn({ method: "GET" })
     ),
   );
 
+// Approximate circulating supply (in sats) from a Bitcoin-style halving schedule:
+// 50 TXC subsidy, halving every 210,000 blocks.
+function circulatingSatsAtHeight(height: number): number {
+  const HALVING = 210_000;
+  let subsidy = 50;
+  let totalTxc = 0;
+  let remaining = height;
+  while (remaining > 0 && subsidy > 1e-8) {
+    const take = Math.min(remaining, HALVING);
+    totalTxc += take * subsidy;
+    remaining -= take;
+    subsidy /= 2;
+  }
+  return Math.round(totalTxc * 1e8);
+}
+
+interface UpstreamRichlist {
+  computed_at: number;
+  indexed_tip: number;
+  total_entries: number;
+  entries: { address: string; balance: number; utxo_count: number }[];
+}
+
 export const getRichlist = createServerFn({ method: "GET" })
   .inputValidator((input: { count?: number } | undefined) => ({
-    count: Math.min(250, Math.max(1, input?.count ?? 100)),
+    count: Math.min(500, Math.max(1, input?.count ?? 100)),
   }))
   .handler(async ({ data }): Promise<{ entries: RichlistEntry[]; source: string }> => {
-    const count = data.count;
-    // eIquidus-style endpoints — try a few common patterns
-    const paths = [
-      `ext/getrichlist/${count}`,
-      `api/getrichlist/${count}`,
-    ];
-    for (const path of paths) {
-      try {
-        const text = await fetchText(path);
-        const parsed = JSON.parse(text);
-        if (Array.isArray(parsed)) {
-          const entries: RichlistEntry[] = parsed.map((item: any, idx: number) => ({
-            rank: item.rank ?? idx + 1,
-            address: item.address ?? "",
-            balance: Number(item.balance ?? 0),
-            percent: Number(item.percent ?? 0),
-          }));
-          if (entries.length && entries[0].address) {
-            return { entries, source: "legacy" };
-          }
-        }
-      } catch {
-        // try next path
-      }
-    }
-    return { entries: [], source: "none" };
+    const res = await fetch(
+      `https://api.mempool.texitcoin.org/api/address/_richlist?limit=${data.count}`,
+      { headers: { accept: "application/json" } },
+    );
+    if (!res.ok) return { entries: [], source: "none" };
+    const snap = (await res.json()) as UpstreamRichlist;
+    const supplySats = circulatingSatsAtHeight(snap.indexed_tip);
+    const entries: RichlistEntry[] = snap.entries.map((e, idx) => ({
+      rank: idx + 1,
+      address: e.address,
+      balance: e.balance,
+      percent: supplySats > 0 ? (e.balance / supplySats) * 100 : 0,
+    }));
+    return { entries, source: "indexer" };
   });
