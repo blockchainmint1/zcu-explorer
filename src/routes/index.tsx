@@ -10,7 +10,8 @@ import {
 import { SearchBar } from "@/components/SearchBar";
 import { StatTile } from "@/components/StatTile";
 import { HashLink } from "@/components/HashLink";
-import { getTxcMarketData, formatUsd } from "@/lib/coingecko";
+import { formatUsd } from "@/lib/coingecko";
+import { getMarketData } from "@/lib/market.functions";
 import { legacy } from "@/lib/txc-api";
 import { TimeAgo } from "@/components/TimeAgo";
 
@@ -36,7 +37,7 @@ const hashrateQO = queryOptions({
 });
 const marketQO = queryOptions({
   queryKey: ["market", "txc"],
-  queryFn: () => getTxcMarketData(),
+  queryFn: () => getMarketData(),
   refetchInterval: 60_000,
   retry: 1,
 });
@@ -113,15 +114,25 @@ function Market() {
   const changeColor =
     change >= 0 ? "text-emerald-400" : "text-destructive";
   const changeSign = change >= 0 ? "+" : "";
-  // Prefer legacy on-chain supply over CoinGecko (which reports 0).
-  const circulating = supply ?? market.circulatingSupply;
+  // Prefer on-chain supply when market provider reports 0.
+  const circulating = market.circulatingSupply || supply || 0;
   const marketCap =
     market.marketCapUsd && market.marketCapUsd > 0
       ? market.marketCapUsd
       : circulating * market.priceUsd;
   return (
     <section className="space-y-3">
-      <h2 className="label-eyebrow">Market</h2>
+      <div className="flex items-baseline justify-between">
+        <h2 className="label-eyebrow">Market</h2>
+        <span className="text-[10px] tracking-widest text-muted-foreground/70 font-mono uppercase">
+          {market.source === "coinmarketcap"
+            ? "via CoinMarketCap"
+            : market.source === "coingecko"
+              ? "via CoinGecko"
+              : "no source"}
+          {market.rank ? ` · rank #${market.rank}` : ""}
+        </span>
+      </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatTile
           label="Price (USD)"
@@ -136,13 +147,20 @@ function Market() {
         <StatTile
           label="Market cap"
           value={formatUsd(marketCap, { compact: true })}
+          sub={
+            market.volume24hUsd
+              ? `vol ${formatUsd(market.volume24hUsd, { compact: true })} 24h`
+              : undefined
+          }
         />
         <StatTile
           label="Circulating supply"
           value={`${Math.round(circulating).toLocaleString()} TXC`}
           sub={
-            market.totalSupply
-              ? `of ${Math.round(market.totalSupply).toLocaleString()} max`
+            market.maxSupply
+              ? `of ${Math.round(market.maxSupply).toLocaleString()} max`
+              : market.totalSupply
+              ? `of ${Math.round(market.totalSupply).toLocaleString()} total`
               : undefined
           }
         />
