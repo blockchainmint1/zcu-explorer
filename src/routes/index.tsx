@@ -297,3 +297,99 @@ function LatestBlocks() {
     </section>
   );
 }
+
+function Mining() {
+  const stats = useQuery(rewardQO).data;
+  const blocks = useSuspenseQuery(blocksQO).data;
+  if (!stats) return null;
+  const reward = Number(stats.totalReward);
+  const fees = Number(stats.totalFee);
+  const txs = Number(stats.totalTx);
+  const blockCount = stats.endBlock - stats.startBlock + 1;
+  const avgReward = reward / blockCount;
+  const subsidy = reward - fees;
+  const feePct = reward > 0 ? (fees / reward) * 100 : 0;
+  // Top miner from the recent on-screen blocks (best-effort, mempool extras pool name).
+  const poolCounts = new Map<string, number>();
+  for (const b of blocks) {
+    const name = b.extras?.pool?.name;
+    if (name) poolCounts.set(name, (poolCounts.get(name) ?? 0) + 1);
+  }
+  const topPool = [...poolCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+  return (
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between">
+        <h2 className="label-eyebrow">Mining · last {blockCount} blocks</h2>
+        <span className="text-[10px] tracking-widest text-muted-foreground/70 font-mono uppercase">
+          #{stats.startBlock.toLocaleString()} – #{stats.endBlock.toLocaleString()}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <StatTile
+          label="Total reward"
+          value={formatSats(reward)}
+          sub={`subsidy ${formatSats(subsidy)}`}
+        />
+        <StatTile
+          label="Total fees"
+          value={formatSats(fees)}
+          sub={`${feePct.toFixed(2)}% of reward`}
+        />
+        <StatTile
+          label="Avg reward / block"
+          value={formatSats(avgReward)}
+          sub={`${txs.toLocaleString()} txs total`}
+        />
+        <StatTile
+          label="Top miner (recent)"
+          value={topPool ? topPool[0] : "—"}
+          sub={topPool ? `${topPool[1]} of last ${blocks.length}` : undefined}
+        />
+      </div>
+    </section>
+  );
+}
+
+function LatestBlocksUnused() {
+  const blocks = useSuspenseQuery(blocksQO).data;
+  return (
+    <section className="space-y-3">
+      <h2 className="label-eyebrow">Latest blocks</h2>
+      <div className="border border-border bg-card overflow-hidden">
+        <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs text-muted-foreground border-b border-border bg-secondary/40">
+          <div className="col-span-2">Height</div>
+          <div className="col-span-2">Age</div>
+          <div className="col-span-1 text-right">Txs</div>
+          <div className="col-span-2 text-right">Size</div>
+          <div className="col-span-5">Hash</div>
+        </div>
+        {blocks.map((b: Block) => (
+          <div
+            key={b.id}
+            className="grid grid-cols-12 gap-2 px-4 py-2.5 text-sm border-b border-border last:border-b-0 hover:bg-secondary/30"
+          >
+            <div className="col-span-2 font-mono">
+              <Link
+                to="/block/$hash"
+                params={{ hash: b.id }}
+                className="text-primary hover:underline"
+              >
+                #{b.height.toLocaleString()}
+              </Link>
+            </div>
+            <div className="col-span-2 text-muted-foreground font-mono">
+              <TimeAgo unix={b.timestamp} />
+            </div>
+            <div className="col-span-1 text-right font-mono">{b.tx_count}</div>
+            <div className="col-span-2 text-right font-mono text-muted-foreground">
+              {formatBytes(b.size)}
+            </div>
+            <div className="col-span-5 truncate">
+              <HashLink hash={b.id} kind="block" head={10} tail={10} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
