@@ -105,6 +105,11 @@ function MempoolPage() {
       </section>
 
       <section className="space-y-3">
+        <h2 className="label-eyebrow">Last ~2 hours · min fee rate</h2>
+        <FeeHistory stats={recent} />
+      </section>
+
+      <section className="space-y-3">
         <h2 className="label-eyebrow">Fee distribution · sat/vB</h2>
         <FeeHistogram histogram={m.fee_histogram} />
       </section>
