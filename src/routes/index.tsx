@@ -477,7 +477,57 @@ function LatestBlocks() {
   );
 }
 
-function Mining() {
+function LatestTransactions() {
+  const blocks = useSuspenseQuery(blocksQO).data;
+  const latestBlock = blocks[0];
+  const txids = useQuery({
+    queryKey: ["block-txids", latestBlock?.id],
+    queryFn: () => (latestBlock ? api.blockTxids(latestBlock.id) : Promise.resolve([])),
+    enabled: !!latestBlock,
+  }).data;
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between">
+        <h2 className="label-eyebrow">Latest transactions</h2>
+        {latestBlock && (
+          <span className="text-[10px] tracking-widest text-muted-foreground/70 font-mono uppercase">
+            Block #{latestBlock.height.toLocaleString()}
+          </span>
+        )}
+      </div>
+      <div className="border border-border bg-card divide-y divide-border overflow-hidden">
+        {!txids && (
+          <div className="px-4 py-6 text-sm text-muted-foreground">
+            Loading transactions…
+          </div>
+        )}
+        {txids?.length === 0 && (
+          <div className="px-4 py-6 text-sm text-muted-foreground">
+            No transactions in this block.
+          </div>
+        )}
+        {txids?.slice(0, 20).map((txid) => (
+          <div key={txid} className="px-4 py-2.5 hover:bg-secondary/30">
+            <HashLink hash={txid} kind="tx" head={16} tail={16} />
+          </div>
+        ))}
+        {txids && txids.length > 20 && (
+          <div className="px-4 py-3 text-xs text-muted-foreground">
+            Showing first 20 of {txids.length}.
+            <Link
+              to="/block/$hash"
+              params={{ hash: latestBlock!.id }}
+              className="text-primary hover:underline ml-1"
+            >
+              View all →
+            </Link>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
   const stats = useQuery(rewardQO).data;
   const blocks = useSuspenseQuery(blocksQO).data;
   if (!stats) return null;
