@@ -12,7 +12,7 @@ import { StatTile } from "@/components/StatTile";
 import { HashLink } from "@/components/HashLink";
 import { formatUsd } from "@/lib/coingecko";
 import { getMarketData } from "@/lib/market.functions";
-import { legacy } from "@/lib/txc-api";
+import { getMoneySupply, getNetworkHashps } from "@/lib/legacy.functions";
 import { TimeAgo } from "@/components/TimeAgo";
 
 const blocksQO = queryOptions({
@@ -43,13 +43,13 @@ const marketQO = queryOptions({
 });
 const supplyQO = queryOptions({
   queryKey: ["legacy", "supply"],
-  queryFn: () => legacy.moneySupply(),
+  queryFn: () => getMoneySupply(),
   refetchInterval: 120_000,
   retry: 1,
 });
 const hashpsQO = queryOptions({
   queryKey: ["legacy", "hashps"],
-  queryFn: () => legacy.networkHashps(),
+  queryFn: () => getNetworkHashps(),
   refetchInterval: 60_000,
   retry: 1,
 });

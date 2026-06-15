@@ -1,21 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery, useQuery } from "@tanstack/react-query";
-import { legacy, api, formatHashrate } from "@/lib/txc-api";
+import { api, formatHashrate } from "@/lib/txc-api";
+import {
+  getNetworkPeers,
+  getConnectionCount,
+  getNetworkHashps,
+  type LegacyPeer,
+} from "@/lib/legacy.functions";
 import { StatTile } from "@/components/StatTile";
 
 const peersQO = queryOptions({
   queryKey: ["legacy", "peers"],
-  queryFn: () => legacy.peers(),
+  queryFn: () => getNetworkPeers(),
   refetchInterval: 60_000,
 });
 const connQO = queryOptions({
   queryKey: ["legacy", "conn"],
-  queryFn: () => legacy.connectionCount(),
+  queryFn: () => getConnectionCount(),
   refetchInterval: 30_000,
 });
 const hashpsQO = queryOptions({
   queryKey: ["legacy", "hashps"],
-  queryFn: () => legacy.networkHashps(),
+  queryFn: () => getNetworkHashps(),
   refetchInterval: 60_000,
 });
 const diffQO = queryOptions({
