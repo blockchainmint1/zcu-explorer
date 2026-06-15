@@ -1,21 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery, useQuery } from "@tanstack/react-query";
-import { legacy, api, formatHashrate } from "@/lib/txc-api";
+import { api, formatHashrate } from "@/lib/txc-api";
+import {
+  getNetworkPeers,
+  getConnectionCount,
+  getNetworkHashps,
+  type LegacyPeer,
+} from "@/lib/legacy.functions";
 import { StatTile } from "@/components/StatTile";
 
 const peersQO = queryOptions({
   queryKey: ["legacy", "peers"],
-  queryFn: () => legacy.peers(),
+  queryFn: () => getNetworkPeers(),
   refetchInterval: 60_000,
 });
 const connQO = queryOptions({
   queryKey: ["legacy", "conn"],
-  queryFn: () => legacy.connectionCount(),
+  queryFn: () => getConnectionCount(),
   refetchInterval: 30_000,
 });
 const hashpsQO = queryOptions({
   queryKey: ["legacy", "hashps"],
-  queryFn: () => legacy.networkHashps(),
+  queryFn: () => getNetworkHashps(),
   refetchInterval: 60_000,
 });
 const diffQO = queryOptions({
@@ -92,7 +98,7 @@ function NetworkPage() {
               </tr>
             </thead>
             <tbody>
-              {peers.map((p) => (
+              {peers.map((p: LegacyPeer) => (
                 <tr
                   key={`${p.address}:${p.port}`}
                   className="border-t border-border hover:bg-secondary/30"
@@ -122,7 +128,7 @@ function NetworkPage() {
           and restart your wallet to bootstrap connections.
         </p>
         <pre className="border border-border bg-card p-4 text-xs font-mono overflow-x-auto">
-          {peers.map((p) => `addnode=${p.address}`).join("\n")}
+          {peers.map((p: LegacyPeer) => `addnode=${p.address}`).join("\n")}
         </pre>
       </section>
     </div>

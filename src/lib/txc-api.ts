@@ -156,49 +156,8 @@ export interface RewardStats {
   totalTx: string;
 }
 
-// ============================================================
-// Legacy explorer (proxied via /api/legacy/* to bypass CORS).
-// Provides: connection count, network hashrate, money supply,
-// peer list with geo, and large-movement transactions.
-// ============================================================
-
-async function legacyGet<T>(path: string): Promise<T> {
-  const res = await fetch(`/api/legacy/${path}`);
-  if (!res.ok) throw new Error(`legacy ${res.status} ${path}`);
-  const ct = res.headers.get("content-type") ?? "";
-  return (ct.includes("application/json") ? res.json() : res.text().then((t) => {
-    const n = Number(t);
-    return Number.isFinite(n) ? n : t;
-  })) as Promise<T>;
-}
-
-export interface LegacyPeer {
-  createdAt: string;
-  address: string;
-  port: string;
-  protocol: string;
-  version: string;
-  country: string;
-  country_code: string;
-}
-
-export interface LegacyMovement {
-  blockindex: number;
-  blockhash: string;
-  txid: string;
-  recipients: number;
-  amount: number;
-  timestamp: number;
-}
-
-export const legacy = {
-  connectionCount: () => legacyGet<number>("api/getconnectioncount"),
-  networkHashps: () => legacyGet<number>("api/getnetworkhashps"),
-  moneySupply: () => legacyGet<number>("ext/getmoneysupply"),
-  peers: () => legacyGet<LegacyPeer[]>("ext/getnetworkpeers"),
-  lastTxsOver: (minTxc = 5000, count = 50) =>
-    legacyGet<LegacyMovement[]>(`ext/getlasttxs/0/${minTxc}/${count}`),
-};
+// Legacy explorer data moved to src/lib/legacy.functions.ts as server functions
+// (bypasses CORS and works under SSR without a relative URL).
 
 // ----- formatters -----
 

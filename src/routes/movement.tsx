@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { legacy } from "@/lib/txc-api";
+import { getLargeMovements, type LegacyMovement } from "@/lib/legacy.functions";
 import { HashLink } from "@/components/HashLink";
 import { TimeAgo } from "@/components/TimeAgo";
 
 const movementQO = queryOptions({
   queryKey: ["legacy", "movement", 5000],
-  queryFn: () => legacy.lastTxsOver(5000, 50),
+  queryFn: () => getLargeMovements({ data: { min: 5000, count: 50 } }),
   refetchInterval: 60_000,
 });
 
@@ -58,7 +58,7 @@ function MovementPage() {
             </tr>
           </thead>
           <tbody>
-            {txs.map((t) => (
+            {txs.map((t: LegacyMovement) => (
               <tr
                 key={t.txid}
                 className="border-t border-border hover:bg-secondary/30"

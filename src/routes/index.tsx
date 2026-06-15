@@ -5,6 +5,7 @@ import {
   formatBytes,
   formatDifficulty,
   formatHashrate,
+  formatSats,
   type Block,
 } from "@/lib/txc-api";
 import { SearchBar } from "@/components/SearchBar";
@@ -12,7 +13,7 @@ import { StatTile } from "@/components/StatTile";
 import { HashLink } from "@/components/HashLink";
 import { formatUsd } from "@/lib/coingecko";
 import { getMarketData } from "@/lib/market.functions";
-import { legacy } from "@/lib/txc-api";
+import { getMoneySupply, getNetworkHashps } from "@/lib/legacy.functions";
 import { TimeAgo } from "@/components/TimeAgo";
 
 const blocksQO = queryOptions({
@@ -43,15 +44,20 @@ const marketQO = queryOptions({
 });
 const supplyQO = queryOptions({
   queryKey: ["legacy", "supply"],
-  queryFn: () => legacy.moneySupply(),
+  queryFn: () => getMoneySupply(),
   refetchInterval: 120_000,
   retry: 1,
 });
 const hashpsQO = queryOptions({
   queryKey: ["legacy", "hashps"],
-  queryFn: () => legacy.networkHashps(),
+  queryFn: () => getNetworkHashps(),
   refetchInterval: 60_000,
   retry: 1,
+});
+const rewardQO = queryOptions({
+  queryKey: ["mining", "reward-stats", 100],
+  queryFn: () => api.rewardStats(100),
+  refetchInterval: 120_000,
 });
 
 export const Route = createFileRoute("/")({
@@ -101,6 +107,7 @@ function Index() {
 
       <Market />
       <Stats />
+      <Mining />
       <LatestBlocks />
     </div>
   );
@@ -290,3 +297,56 @@ function LatestBlocks() {
     </section>
   );
 }
+
+function Mining() {
+  const stats = useQuery(rewardQO).data;
+  const blocks = useSuspenseQuery(blocksQO).data;
+  if (!stats) return null;
+  const reward = Number(stats.totalReward);
+  const fees = Number(stats.totalFee);
+  const txs = Number(stats.totalTx);
+  const blockCount = stats.endBlock - stats.startBlock + 1;
+  const avgReward = reward / blockCount;
+  const subsidy = reward - fees;
+  const feePct = reward > 0 ? (fees / reward) * 100 : 0;
+  // Top miner from the recent on-screen blocks (best-effort, mempool extras pool name).
+  const poolCounts = new Map<string, number>();
+  for (const b of blocks) {
+    const name = b.extras?.pool?.name;
+    if (name) poolCounts.set(name, (poolCounts.get(name) ?? 0) + 1);
+  }
+  const topPool = [...poolCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+  return (
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between">
+        <h2 className="label-eyebrow">Mining · last {blockCount} blocks</h2>
+        <span className="text-[10px] tracking-widest text-muted-foreground/70 font-mono uppercase">
+          #{stats.startBlock.toLocaleString()} – #{stats.endBlock.toLocaleString()}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <StatTile
+          label="Total reward"
+          value={formatSats(reward)}
+          sub={`subsidy ${formatSats(subsidy)}`}
+        />
+        <StatTile
+          label="Total fees"
+          value={formatSats(fees)}
+          sub={`${feePct.toFixed(2)}% of reward`}
+        />
+        <StatTile
+          label="Avg reward / block"
+          value={formatSats(avgReward)}
+          sub={`${txs.toLocaleString()} txs total`}
+        />
+        <StatTile
+          label="Top miner (recent)"
+          value={topPool ? topPool[0] : "—"}
+          sub={topPool ? `${topPool[1]} of last ${blocks.length}` : undefined}
+        />
+      </div>
+    </section>
+  );
+}
+
