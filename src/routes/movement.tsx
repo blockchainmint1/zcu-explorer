@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { getLargeMovements } from "@/lib/legacy.functions";
+import { getLargeMovements, type LegacyMovement } from "@/lib/legacy.functions";
 import { HashLink } from "@/components/HashLink";
 import { TimeAgo } from "@/components/TimeAgo";
 
@@ -58,7 +58,7 @@ function MovementPage() {
             </tr>
           </thead>
           <tbody>
-            {txs.map((t) => (
+            {txs.map((t: LegacyMovement) => (
               <tr
                 key={t.txid}
                 className="border-t border-border hover:bg-secondary/30"

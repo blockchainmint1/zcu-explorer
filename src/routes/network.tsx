@@ -98,7 +98,7 @@ function NetworkPage() {
               </tr>
             </thead>
             <tbody>
-              {peers.map((p) => (
+              {peers.map((p: LegacyPeer) => (
                 <tr
                   key={`${p.address}:${p.port}`}
                   className="border-t border-border hover:bg-secondary/30"
@@ -128,7 +128,7 @@ function NetworkPage() {
           and restart your wallet to bootstrap connections.
         </p>
         <pre className="border border-border bg-card p-4 text-xs font-mono overflow-x-auto">
-          {peers.map((p) => `addnode=${p.address}`).join("\n")}
+          {peers.map((p: LegacyPeer) => `addnode=${p.address}`).join("\n")}
         </pre>
       </section>
     </div>
