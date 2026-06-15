@@ -15,11 +15,21 @@ export async function getTxcMarketData(): Promise<MarketData> {
   if (!res.ok) throw new Error(`coingecko ${res.status}`);
   const j = await res.json();
   const m = j.market_data ?? {};
+  const priceUsd = m.current_price?.usd ?? 0;
+  const totalSupply = m.total_supply ?? null;
+  let circulatingSupply = m.circulating_supply ?? 0;
+  // CoinGecko doesn't track circulating supply for TXC — fall back to total supply
+  // so we can show a usable market cap rather than $0.
+  if (!circulatingSupply && totalSupply) circulatingSupply = totalSupply;
+  let marketCapUsd = m.market_cap?.usd ?? 0;
+  if (!marketCapUsd && circulatingSupply && priceUsd) {
+    marketCapUsd = priceUsd * circulatingSupply;
+  }
   return {
-    priceUsd: m.current_price?.usd ?? 0,
-    marketCapUsd: m.market_cap?.usd ?? 0,
-    circulatingSupply: m.circulating_supply ?? 0,
-    totalSupply: m.total_supply ?? null,
+    priceUsd,
+    marketCapUsd,
+    circulatingSupply,
+    totalSupply,
     priceChange24h: m.price_change_percentage_24h ?? 0,
   };
 }
