@@ -118,18 +118,69 @@ export interface PricePoint {
   p: number; // usd price
 }
 
+async function cmcHistory(
+  apiKey: string,
+  days: number,
+): Promise<PricePoint[] | null> {
+  const url =
+    "https://pro-api.coinmarketcap.com/v2/cryptocurrency/ohlcv/historical" +
+    `?symbol=TXC&time_period=daily&count=${days}&convert=USD`;
+  const res = await fetch(url, {
+    headers: { "X-CMC_PRO_API_KEY": apiKey, accept: "application/json" },
+  });
+  if (!res.ok) {
+    console.error("CMC history HTTP", res.status, await res.text());
+    return null;
+  }
+  const j: any = await res.json();
+  // v2 returns data keyed by symbol -> array (one per matching coin)
+  const arr = j?.data?.TXC;
+  if (!arr) return null;
+  const list: any[] = Array.isArray(arr) ? arr : [arr];
+  const coin =
+    list.find((c) => String(c?.slug ?? "").toLowerCase().includes("texit")) ??
+    list[0];
+  const quotes: any[] = coin?.quotes ?? [];
+  if (!quotes.length) return null;
+  return quotes
+    .map((q) => {
+      const usd = q.quote?.USD ?? {};
+      // Use the daily close at its timestamp.
+      const ts = usd.timestamp ?? q.time_close ?? q.time_open;
+      const price = usd.close ?? usd.price;
+      if (!ts || price == null) return null;
+      return { t: Math.floor(new Date(ts).getTime() / 1000), p: Number(price) };
+    })
+    .filter((x): x is PricePoint => x !== null)
+    .sort((a, b) => a.t - b.t);
+}
+
+async function coinGeckoHistory(days: number): Promise<PricePoint[]> {
+  const res = await fetch(
+    `https://api.coingecko.com/api/v3/coins/texitcoin/market_chart?vs_currency=usd&days=${days}&interval=daily`,
+  );
+  if (!res.ok) return [];
+  const j: any = await res.json();
+  const prices: [number, number][] = j?.prices ?? [];
+  return prices.map(([ms, p]) => ({ t: Math.floor(ms / 1000), p }));
+}
+
 export const getPriceHistory = createServerFn({ method: "GET" }).handler(
   async (): Promise<PricePoint[]> => {
+    const days = 30;
+    const key = process.env.CMC_API;
+    if (key) {
+      try {
+        const cmc = await cmcHistory(key, days);
+        if (cmc && cmc.length) return cmc;
+      } catch (err) {
+        console.error("CMC history fetch failed:", err);
+      }
+    }
     try {
-      const res = await fetch(
-        "https://api.coingecko.com/api/v3/coins/texitcoin/market_chart?vs_currency=usd&days=30&interval=daily",
-      );
-      if (!res.ok) return [];
-      const j: any = await res.json();
-      const prices: [number, number][] = j?.prices ?? [];
-      return prices.map(([ms, p]) => ({ t: Math.floor(ms / 1000), p }));
+      return await coinGeckoHistory(days);
     } catch (err) {
-      console.error("price history fetch failed:", err);
+      console.error("CoinGecko history fetch failed:", err);
       return [];
     }
   },
