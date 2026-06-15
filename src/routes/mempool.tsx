@@ -150,3 +150,33 @@ function FeeHistogram({
     </div>
   );
 }
+
+function FeeHistory({ stats }: { stats: { added: number; min_fee: number }[] }) {
+  if (!stats.length) {
+    return (
+      <div className="border border-border bg-card p-6 text-sm text-muted-foreground text-center">
+        No fee history available.
+      </div>
+    );
+  }
+  const data = stats.slice().reverse();
+  const maxFee = Math.max(1, ...data.map((s) => s.min_fee));
+  return (
+    <div className="border border-border bg-card p-4">
+      <div className="flex items-end gap-1 h-32">
+        {data.map((s, i) => (
+          <div
+            key={`${s.added}-${i}`}
+            title={`${new Date(s.added * 1000).toLocaleTimeString()} — ${s.min_fee} sat/vB`}
+            className="flex-1 bg-primary/70 hover:bg-primary transition-colors"
+            style={{ height: `${(s.min_fee / maxFee) * 100}%` }}
+          />
+        ))}
+      </div>
+      <div className="mt-2 text-xs text-muted-foreground font-mono flex justify-between">
+        <span>~2h ago</span>
+        <span>now</span>
+      </div>
+    </div>
+  );
+}
