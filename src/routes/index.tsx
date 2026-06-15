@@ -528,6 +528,8 @@ function LatestTransactions() {
     </section>
   );
 }
+
+function Mining() {
   const stats = useQuery(rewardQO).data;
   const blocks = useSuspenseQuery(blocksQO).data;
   if (!stats) return null;
