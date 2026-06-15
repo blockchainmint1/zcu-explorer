@@ -181,6 +181,7 @@ function SiteHeader() {
               {l.label}
             </Link>
           ))}
+          <ThemeToggle />
         </nav>
       </div>
     </header>
