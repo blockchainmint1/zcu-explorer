@@ -5,7 +5,6 @@ import {
   formatBytes,
   formatDifficulty,
   formatHashrate,
-  timeAgo,
   type Block,
 } from "@/lib/txc-api";
 import { SearchBar } from "@/components/SearchBar";
