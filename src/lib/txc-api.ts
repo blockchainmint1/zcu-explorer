@@ -125,6 +125,79 @@ export const api = {
   hashrate3d: () => get<HashrateResponse>(`/api/v1/mining/hashrate/3d`),
   difficultyAdjustment: () =>
     get<DifficultyAdjustment>(`/api/v1/difficulty-adjustment`),
+  mempool: () => get<MempoolInfo>(`/api/v1/mempool`),
+  mempoolStats2h: () => get<MempoolStatPoint[]>(`/api/v1/statistics/2h`),
+  rewardStats: (n = 100) =>
+    get<RewardStats>(`/api/v1/mining/reward-stats/${n}`),
+};
+
+export interface MempoolInfo {
+  count: number;
+  vsize: number;
+  total_fee: number | null;
+  fee_histogram: [number, number][];
+}
+
+export interface MempoolStatPoint {
+  added: number;
+  count: number;
+  vbytes_per_second: number;
+  mempool_byte_weight: number;
+  total_fee: number;
+  min_fee: number;
+  vsizes: number[];
+}
+
+export interface RewardStats {
+  startBlock: number;
+  endBlock: number;
+  totalReward: string;
+  totalFee: string;
+  totalTx: string;
+}
+
+// ============================================================
+// Legacy explorer (proxied via /api/legacy/* to bypass CORS).
+// Provides: connection count, network hashrate, money supply,
+// peer list with geo, and large-movement transactions.
+// ============================================================
+
+async function legacyGet<T>(path: string): Promise<T> {
+  const res = await fetch(`/api/legacy/${path}`);
+  if (!res.ok) throw new Error(`legacy ${res.status} ${path}`);
+  const ct = res.headers.get("content-type") ?? "";
+  return (ct.includes("application/json") ? res.json() : res.text().then((t) => {
+    const n = Number(t);
+    return Number.isFinite(n) ? n : t;
+  })) as Promise<T>;
+}
+
+export interface LegacyPeer {
+  createdAt: string;
+  address: string;
+  port: string;
+  protocol: string;
+  version: string;
+  country: string;
+  country_code: string;
+}
+
+export interface LegacyMovement {
+  blockindex: number;
+  blockhash: string;
+  txid: string;
+  recipients: number;
+  amount: number;
+  timestamp: number;
+}
+
+export const legacy = {
+  connectionCount: () => legacyGet<number>("api/getconnectioncount"),
+  networkHashps: () => legacyGet<number>("api/getnetworkhashps"),
+  moneySupply: () => legacyGet<number>("ext/getmoneysupply"),
+  peers: () => legacyGet<LegacyPeer[]>("ext/getnetworkpeers"),
+  lastTxsOver: (minTxc = 5000, count = 50) =>
+    legacyGet<LegacyMovement[]>(`ext/getlasttxs/0/${minTxc}/${count}`),
 };
 
 // ----- formatters -----
