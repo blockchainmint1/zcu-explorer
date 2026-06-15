@@ -1,0 +1,137 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery, useQuery } from "@tanstack/react-query";
+import { legacy, api, formatHashrate } from "@/lib/txc-api";
+import { StatTile } from "@/components/StatTile";
+
+const peersQO = queryOptions({
+  queryKey: ["legacy", "peers"],
+  queryFn: () => legacy.peers(),
+  refetchInterval: 60_000,
+});
+const connQO = queryOptions({
+  queryKey: ["legacy", "conn"],
+  queryFn: () => legacy.connectionCount(),
+  refetchInterval: 30_000,
+});
+const hashpsQO = queryOptions({
+  queryKey: ["legacy", "hashps"],
+  queryFn: () => legacy.networkHashps(),
+  refetchInterval: 60_000,
+});
+const diffQO = queryOptions({
+  queryKey: ["difficulty-adjustment"],
+  queryFn: () => api.difficultyAdjustment(),
+  refetchInterval: 60_000,
+});
+
+export const Route = createFileRoute("/network")({
+  head: () => ({
+    meta: [
+      { title: "Network Peers — TXC Explorer" },
+      {
+        name: "description",
+        content:
+          "TEXITcoin network peers, connection counts, hashrate, and addnode entries for your wallet.",
+      },
+      { property: "og:title", content: "TEXITcoin Network Peers" },
+      {
+        property: "og:description",
+        content:
+          "Live peer list, geography, and addnode lines for the TEXITcoin network.",
+      },
+    ],
+  }),
+  loader: ({ context: { queryClient } }) => {
+    queryClient.ensureQueryData(peersQO);
+    queryClient.ensureQueryData(connQO);
+    queryClient.ensureQueryData(hashpsQO);
+  },
+  component: NetworkPage,
+});
+
+function NetworkPage() {
+  const peers = useSuspenseQuery(peersQO).data;
+  const conn = useSuspenseQuery(connQO).data;
+  const hashps = useSuspenseQuery(hashpsQO).data;
+  const diff = useQuery(diffQO).data;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10 space-y-8">
+      <div className="space-y-2">
+        <span className="label-eyebrow">Network</span>
+        <h1 className="text-3xl font-semibold tracking-tight">Peers & nodes</h1>
+        <p className="text-sm text-muted-foreground max-w-xl">
+          TEXITcoin network peers that have connected to the explorer node in the
+          last 24 hours. Use the addnode lines below to bootstrap your wallet.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <StatTile label="Connected peers" value={String(conn)} />
+        <StatTile label="Network hashrate" value={formatHashrate(hashps)} />
+        <StatTile
+          label="Avg block time"
+          value={diff ? `${(diff.timeAvg / 1000 / 60).toFixed(2)} min` : "—"}
+        />
+        <StatTile
+          label="Next retarget"
+          value={diff ? `#${diff.nextRetargetHeight.toLocaleString()}` : "—"}
+        />
+      </div>
+
+      <section className="space-y-3">
+        <h2 className="label-eyebrow">Peers ({peers.length})</h2>
+        <div className="border border-border bg-card overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-xs text-muted-foreground bg-secondary/40">
+              <tr>
+                <th className="text-left px-4 py-2 font-normal">Address</th>
+                <th className="text-left px-4 py-2 font-normal">Protocol</th>
+                <th className="text-left px-4 py-2 font-normal">Sub-version</th>
+                <th className="text-left px-4 py-2 font-normal">Country</th>
+              </tr>
+            </thead>
+            <tbody>
+              {peers.map((p) => (
+                <tr
+                  key={`${p.address}:${p.port}`}
+                  className="border-t border-border hover:bg-secondary/30"
+                >
+                  <td className="px-4 py-2 font-mono">{p.address}</td>
+                  <td className="px-4 py-2 font-mono text-muted-foreground">
+                    {p.protocol}
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-muted-foreground">
+                    {p.version}
+                  </td>
+                  <td className="px-4 py-2 text-muted-foreground">
+                    {p.country_code ? `${flagEmoji(p.country_code)} ` : ""}
+                    {p.country || "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="label-eyebrow">addnode lines</h2>
+        <p className="text-xs text-muted-foreground">
+          Paste these into your <span className="font-mono">texitcoin.conf</span>{" "}
+          and restart your wallet to bootstrap connections.
+        </p>
+        <pre className="border border-border bg-card p-4 text-xs font-mono overflow-x-auto">
+          {peers.map((p) => `addnode=${p.address}`).join("\n")}
+        </pre>
+      </section>
+    </div>
+  );
+}
+
+function flagEmoji(cc: string): string {
+  if (!cc || cc.length !== 2) return "";
+  return String.fromCodePoint(
+    ...cc.toUpperCase().split("").map((c) => 0x1f1e6 - 65 + c.charCodeAt(0)),
+  );
+}
