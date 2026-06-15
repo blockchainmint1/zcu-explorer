@@ -9,12 +9,48 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as NetworkRouteImport } from './routes/network'
+import { Route as MovementRouteImport } from './routes/movement'
+import { Route as MempoolRouteImport } from './routes/mempool'
+import { Route as ApiRouteImport } from './routes/api'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TxTxidRouteImport } from './routes/tx.$txid'
 import { Route as BlockHashRouteImport } from './routes/block.$hash'
 import { Route as AddressAddressRouteImport } from './routes/address.$address'
 import { Route as ApiLegacySplatRouteImport } from './routes/api/legacy.$'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NetworkRoute = NetworkRouteImport.update({
+  id: '/network',
+  path: '/network',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MovementRoute = MovementRouteImport.update({
+  id: '/movement',
+  path: '/movement',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MempoolRoute = MempoolRouteImport.update({
+  id: '/mempool',
+  path: '/mempool',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRoute = ApiRouteImport.update({
+  id: '/api',
+  path: '/api',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -36,13 +72,19 @@ const AddressAddressRoute = AddressAddressRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiLegacySplatRoute = ApiLegacySplatRouteImport.update({
-  id: '/api/legacy/$',
-  path: '/api/legacy/$',
-  getParentRoute: () => rootRouteImport,
+  id: '/legacy/$',
+  path: '/legacy/$',
+  getParentRoute: () => ApiRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api': typeof ApiRouteWithChildren
+  '/mempool': typeof MempoolRoute
+  '/movement': typeof MovementRoute
+  '/network': typeof NetworkRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
   '/block/$hash': typeof BlockHashRoute
   '/tx/$txid': typeof TxTxidRoute
@@ -50,6 +92,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api': typeof ApiRouteWithChildren
+  '/mempool': typeof MempoolRoute
+  '/movement': typeof MovementRoute
+  '/network': typeof NetworkRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
   '/block/$hash': typeof BlockHashRoute
   '/tx/$txid': typeof TxTxidRoute
@@ -58,6 +106,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api': typeof ApiRouteWithChildren
+  '/mempool': typeof MempoolRoute
+  '/movement': typeof MovementRoute
+  '/network': typeof NetworkRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
   '/block/$hash': typeof BlockHashRoute
   '/tx/$txid': typeof TxTxidRoute
@@ -67,15 +121,38 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/api'
+    | '/mempool'
+    | '/movement'
+    | '/network'
+    | '/privacy'
+    | '/terms'
     | '/address/$address'
     | '/block/$hash'
     | '/tx/$txid'
     | '/api/legacy/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/address/$address' | '/block/$hash' | '/tx/$txid' | '/api/legacy/$'
+  to:
+    | '/'
+    | '/api'
+    | '/mempool'
+    | '/movement'
+    | '/network'
+    | '/privacy'
+    | '/terms'
+    | '/address/$address'
+    | '/block/$hash'
+    | '/tx/$txid'
+    | '/api/legacy/$'
   id:
     | '__root__'
     | '/'
+    | '/api'
+    | '/mempool'
+    | '/movement'
+    | '/network'
+    | '/privacy'
+    | '/terms'
     | '/address/$address'
     | '/block/$hash'
     | '/tx/$txid'
@@ -84,14 +161,61 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiRoute: typeof ApiRouteWithChildren
+  MempoolRoute: typeof MempoolRoute
+  MovementRoute: typeof MovementRoute
+  NetworkRoute: typeof NetworkRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
   AddressAddressRoute: typeof AddressAddressRoute
   BlockHashRoute: typeof BlockHashRoute
   TxTxidRoute: typeof TxTxidRoute
-  ApiLegacySplatRoute: typeof ApiLegacySplatRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/network': {
+      id: '/network'
+      path: '/network'
+      fullPath: '/network'
+      preLoaderRoute: typeof NetworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/movement': {
+      id: '/movement'
+      path: '/movement'
+      fullPath: '/movement'
+      preLoaderRoute: typeof MovementRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mempool': {
+      id: '/mempool'
+      path: '/mempool'
+      fullPath: '/mempool'
+      preLoaderRoute: typeof MempoolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api': {
+      id: '/api'
+      path: '/api'
+      fullPath: '/api'
+      preLoaderRoute: typeof ApiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -122,20 +246,35 @@ declare module '@tanstack/react-router' {
     }
     '/api/legacy/$': {
       id: '/api/legacy/$'
-      path: '/api/legacy/$'
+      path: '/legacy/$'
       fullPath: '/api/legacy/$'
       preLoaderRoute: typeof ApiLegacySplatRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ApiRoute
     }
   }
 }
 
+interface ApiRouteChildren {
+  ApiLegacySplatRoute: typeof ApiLegacySplatRoute
+}
+
+const ApiRouteChildren: ApiRouteChildren = {
+  ApiLegacySplatRoute: ApiLegacySplatRoute,
+}
+
+const ApiRouteWithChildren = ApiRoute._addFileChildren(ApiRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiRoute: ApiRouteWithChildren,
+  MempoolRoute: MempoolRoute,
+  MovementRoute: MovementRoute,
+  NetworkRoute: NetworkRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
   AddressAddressRoute: AddressAddressRoute,
   BlockHashRoute: BlockHashRoute,
   TxTxidRoute: TxTxidRoute,
-  ApiLegacySplatRoute: ApiLegacySplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

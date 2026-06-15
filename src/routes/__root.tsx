@@ -154,27 +154,26 @@ function SiteHeader() {
           </span>
         </Link>
         {!isHome && (
-          <div className="flex-1 max-w-xl ml-2">
+          <div className="flex-1 max-w-md ml-2 hidden md:block">
             <SearchBar />
           </div>
         )}
-        <nav className="ml-auto flex items-center gap-5 text-sm text-muted-foreground">
-          <a
-            href="https://texitcoin.org/build"
-            target="_blank"
-            rel="noreferrer"
-            className="hover:text-foreground transition-colors hidden sm:inline"
-          >
-            API
-          </a>
-          <a
-            href="https://texitcoin.org"
-            target="_blank"
-            rel="noreferrer"
-            className="hover:text-foreground transition-colors hidden sm:inline"
-          >
-            texitcoin.org
-          </a>
+        <nav className="ml-auto flex items-center gap-4 text-sm text-muted-foreground">
+          {[
+            { to: "/mempool" as const, label: "Mempool" },
+            { to: "/movement" as const, label: "Movement" },
+            { to: "/network" as const, label: "Network" },
+            { to: "/api" as const, label: "API" },
+          ].map((l) => (
+            <Link
+              key={l.to}
+              to={l.to}
+              className="hover:text-foreground transition-colors hidden sm:inline"
+              activeProps={{ className: "text-foreground" }}
+            >
+              {l.label}
+            </Link>
+          ))}
         </nav>
       </div>
     </header>
@@ -184,19 +183,67 @@ function SiteHeader() {
 function SiteFooter() {
   return (
     <footer className="border-t border-border mt-16">
-      <div className="mx-auto max-w-6xl px-4 py-6 text-xs text-muted-foreground flex flex-wrap items-center justify-between gap-3">
-        <span>
-          Data from{" "}
-          <a
-            href="https://mempool.texitcoin.org"
-            target="_blank"
-            rel="noreferrer"
-            className="text-foreground hover:text-primary"
-          >
-            mempool.texitcoin.org
-          </a>
-        </span>
-        <span className="font-mono">Mined in Texas · 3-min blocks</span>
+      <div className="mx-auto max-w-6xl px-4 py-8 grid gap-6 sm:grid-cols-4 text-xs text-muted-foreground">
+        <div className="sm:col-span-2 space-y-2">
+          <div className="flex items-center gap-3">
+            <Logo />
+          </div>
+          <p className="max-w-sm">
+            Part of the{" "}
+            <a
+              href="https://honest.money"
+              target="_blank"
+              rel="noreferrer"
+              className="text-foreground hover:text-primary"
+            >
+              honest.money
+            </a>{" "}
+            ecosystem. Honest money, mined in Texas. 3-minute blocks. Sub-cent fees.
+          </p>
+          <p>
+            Data from{" "}
+            <a
+              href="https://api.mempool.texitcoin.org"
+              target="_blank"
+              rel="noreferrer"
+              className="text-foreground hover:text-primary font-mono"
+            >
+              api.mempool.texitcoin.org
+            </a>
+          </p>
+        </div>
+        <div className="space-y-2">
+          <div className="label-eyebrow">Explore</div>
+          <ul className="space-y-1.5">
+            <li><Link to="/mempool" className="hover:text-foreground">Mempool</Link></li>
+            <li><Link to="/movement" className="hover:text-foreground">Movement</Link></li>
+            <li><Link to="/network" className="hover:text-foreground">Network peers</Link></li>
+            <li><Link to="/api" className="hover:text-foreground">API</Link></li>
+          </ul>
+        </div>
+        <div className="space-y-2">
+          <div className="label-eyebrow">More</div>
+          <ul className="space-y-1.5">
+            <li>
+              <a href="https://texitcoin.org" target="_blank" rel="noreferrer" className="hover:text-foreground">
+                texitcoin.org
+              </a>
+            </li>
+            <li>
+              <a href="https://texitcoin.org/build" target="_blank" rel="noreferrer" className="hover:text-foreground">
+                Build on TXC
+              </a>
+            </li>
+            <li><Link to="/privacy" className="hover:text-foreground">Privacy</Link></li>
+            <li><Link to="/terms" className="hover:text-foreground">Terms</Link></li>
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-border">
+        <div className="mx-auto max-w-6xl px-4 py-3 text-[11px] text-muted-foreground/70 font-mono flex flex-wrap justify-between gap-2">
+          <span>© 2026 TXC Explorer · unofficial, community-built</span>
+          <span>Mined in Texas 🤠</span>
+        </div>
       </div>
     </footer>
   );

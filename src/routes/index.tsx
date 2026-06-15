@@ -13,6 +13,8 @@ import { StatTile } from "@/components/StatTile";
 import { HashLink } from "@/components/HashLink";
 import { getTxcMarketData, formatUsd } from "@/lib/coingecko";
 import { HashrateSparkline } from "@/components/HashrateSparkline";
+import { legacy } from "@/lib/txc-api";
+import { TimeAgo } from "@/components/TimeAgo";
 
 const blocksQO = queryOptions({
   queryKey: ["blocks", "latest"],
@@ -37,6 +39,18 @@ const hashrateQO = queryOptions({
 const marketQO = queryOptions({
   queryKey: ["market", "txc"],
   queryFn: () => getTxcMarketData(),
+  refetchInterval: 60_000,
+  retry: 1,
+});
+const supplyQO = queryOptions({
+  queryKey: ["legacy", "supply"],
+  queryFn: () => legacy.moneySupply(),
+  refetchInterval: 120_000,
+  retry: 1,
+});
+const hashpsQO = queryOptions({
+  queryKey: ["legacy", "hashps"],
+  queryFn: () => legacy.networkHashps(),
   refetchInterval: 60_000,
   retry: 1,
 });
@@ -95,12 +109,18 @@ function Index() {
 
 function Market() {
   const market = useQuery(marketQO).data;
-  const hashrate = useQuery(hashrateQO).data;
+  const supply = useQuery(supplyQO).data;
   if (!market) return null;
   const change = market.priceChange24h;
   const changeColor =
     change >= 0 ? "text-emerald-400" : "text-destructive";
   const changeSign = change >= 0 ? "+" : "";
+  // Prefer legacy on-chain supply over CoinGecko (which reports 0).
+  const circulating = supply ?? market.circulatingSupply;
+  const marketCap =
+    market.marketCapUsd && market.marketCapUsd > 0
+      ? market.marketCapUsd
+      : circulating * market.priceUsd;
   return (
     <section className="space-y-3">
       <h2 className="label-eyebrow">Market</h2>
@@ -117,30 +137,27 @@ function Market() {
         />
         <StatTile
           label="Market cap"
-          value={formatUsd(market.marketCapUsd, { compact: true })}
+          value={formatUsd(marketCap, { compact: true })}
         />
         <StatTile
           label="Circulating supply"
-          value={`${Math.round(market.circulatingSupply).toLocaleString()} TXC`}
+          value={`${Math.round(circulating).toLocaleString()} TXC`}
           sub={
             market.totalSupply
               ? `of ${Math.round(market.totalSupply).toLocaleString()} max`
               : undefined
           }
         />
-        <div className="border border-border bg-card p-4 flex flex-col gap-1.5">
-          <span className="label-eyebrow">Hashrate · 3d</span>
-          {hashrate ? (
-            <>
-              <HashrateSparkline data={hashrate} />
-              <span className="text-xs text-muted-foreground font-mono">
-                trailing 72 hours
-              </span>
-            </>
-          ) : (
-            <span className="font-mono text-sm text-muted-foreground">—</span>
-          )}
-        </div>
+        <StatTile
+          label="24h change"
+          value={
+            <span className={changeColor}>
+              {changeSign}
+              {change.toFixed(2)}%
+            </span>
+          }
+          sub="vs USD"
+        />
       </div>
     </section>
   );
@@ -151,6 +168,7 @@ function Stats() {
   const fees = useSuspenseQuery(feesQO).data;
   const diff = useSuspenseQuery(diffQO).data;
   const hashrate = useQuery(hashrateQO).data;
+  const hashps = useQuery(hashpsQO).data;
 
   const tipHeight = blocks[0]?.height ?? 0;
   const avgBlockTime =
@@ -167,8 +185,14 @@ function Stats() {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         <StatTile label="Block height" value={tipHeight.toLocaleString()} />
         <StatTile
-          label="Hashrate (3d avg)"
-          value={hashrate ? formatHashrate(hashrate.currentHashrate) : "—"}
+          label="Network hashrate"
+          value={
+            hashps
+              ? formatHashrate(hashps)
+              : hashrate
+                ? formatHashrate(hashrate.currentHashrate)
+                : "—"
+          }
         />
         <StatTile
           label="Difficulty"
@@ -191,7 +215,7 @@ function Stats() {
         />
         <StatTile
           label="Last block"
-          value={blocks[0] ? timeAgo(blocks[0].timestamp) : "—"}
+          value={blocks[0] ? <TimeAgo unix={blocks[0].timestamp} /> : "—"}
         />
         <StatTile
           label="Retarget"
