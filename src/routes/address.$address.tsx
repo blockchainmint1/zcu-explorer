@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery, useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api, formatSats, shortHash, timeAgo } from "@/lib/txc-api";
 import { HashLink } from "@/components/HashLink";
 
@@ -7,11 +7,13 @@ const addrQO = (address: string) =>
   queryOptions({
     queryKey: ["address", address],
     queryFn: () => api.address(address),
+    retry: false,
   });
 const addrTxsQO = (address: string) =>
   queryOptions({
     queryKey: ["address-txs", address],
     queryFn: () => api.addressTxs(address),
+    retry: false,
   });
 
 export const Route = createFileRoute("/address/$address")({
@@ -24,17 +26,47 @@ export const Route = createFileRoute("/address/$address")({
       },
     ],
   }),
-  loader: ({ params, context: { queryClient } }) => {
-    queryClient.ensureQueryData(addrQO(params.address));
-    queryClient.prefetchQuery(addrTxsQO(params.address));
-  },
   component: AddressPage,
 });
 
 function AddressPage() {
   const { address } = Route.useParams();
-  const info = useSuspenseQuery(addrQO(address)).data;
-  const txs = useQuery(addrTxsQO(address)).data;
+  const infoQ = useQuery(addrQO(address));
+  const txsQ = useQuery(addrTxsQO(address));
+  const info = infoQ.data;
+  const txs = txsQ.data;
+
+  if (infoQ.error) {
+    const msg = String((infoQ.error as Error).message ?? "");
+    const notSupported = msg.includes("405");
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 space-y-4">
+        <span className="label-eyebrow">Address</span>
+        <h1 className="font-mono text-lg break-all text-primary">{address}</h1>
+        <div className="border border-border bg-card p-6 space-y-2">
+          <p className="text-sm">
+            {notSupported
+              ? "Address lookups aren't available on this node yet."
+              : "Couldn't load this address."}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            The TXC mempool backend currently runs against bitcoind without an
+            address index. Try searching by block height, block hash, or txid
+            instead.
+          </p>
+          <p className="text-xs text-muted-foreground font-mono">{msg}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!info) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-10 text-sm text-muted-foreground">
+        Loading address…
+      </div>
+    );
+  }
 
   const confirmedBalance =
     info.chain_stats.funded_txo_sum - info.chain_stats.spent_txo_sum;
