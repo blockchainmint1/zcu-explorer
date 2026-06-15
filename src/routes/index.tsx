@@ -12,7 +12,6 @@ import { SearchBar } from "@/components/SearchBar";
 import { StatTile } from "@/components/StatTile";
 import { HashLink } from "@/components/HashLink";
 import { getTxcMarketData, formatUsd } from "@/lib/coingecko";
-import { HashrateSparkline } from "@/components/HashrateSparkline";
 import { legacy } from "@/lib/txc-api";
 import { TimeAgo } from "@/components/TimeAgo";
 
