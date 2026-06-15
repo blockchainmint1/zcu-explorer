@@ -116,12 +116,13 @@ export const getMarketData = createServerFn({ method: "GET" }).handler(
 export interface PricePoint {
   t: number; // unix seconds
   p: number; // usd price
+  v?: number; // usd volume (optional, from CMC OHLCV)
 }
 
 async function cmcHistory(
   apiKey: string,
   days: number,
-): Promise<PricePoint[] | null> {
+): Promise<{ points: PricePoint[]; source: string } | null> {
   const url =
     "https://pro-api.coinmarketcap.com/v2/cryptocurrency/ohlcv/historical" +
     `?symbol=TXC&time_period=daily&count=${days}&convert=USD`;
@@ -133,7 +134,6 @@ async function cmcHistory(
     return null;
   }
   const j: any = await res.json();
-  // v2 returns data keyed by symbol -> array (one per matching coin)
   const arr = j?.data?.TXC;
   if (!arr) return null;
   const list: any[] = Array.isArray(arr) ? arr : [arr];
@@ -142,37 +142,62 @@ async function cmcHistory(
     list[0];
   const quotes: any[] = coin?.quotes ?? [];
   if (!quotes.length) return null;
-  return quotes
+  const points = quotes
     .map((q) => {
       const usd = q.quote?.USD ?? {};
-      // Use the daily close at its timestamp.
       const ts = usd.timestamp ?? q.time_close ?? q.time_open;
       const price = usd.close ?? usd.price;
+      const vol = usd.volume_24h ?? usd.volume ?? undefined;
       if (!ts || price == null) return null;
-      return { t: Math.floor(new Date(ts).getTime() / 1000), p: Number(price) };
+      const pt: PricePoint = {
+        t: Math.floor(new Date(ts).getTime() / 1000),
+        p: Number(price),
+      };
+      if (vol != null) pt.v = Number(vol);
+      return pt;
     })
     .filter((x): x is PricePoint => x !== null)
     .sort((a, b) => a.t - b.t);
+  return { points, source: "coinmarketcap" };
 }
 
-async function coinGeckoHistory(days: number): Promise<PricePoint[]> {
+async function coinGeckoHistory(
+  days: number,
+): Promise<{ points: PricePoint[]; source: string }> {
   const res = await fetch(
     `https://api.coingecko.com/api/v3/coins/texitcoin/market_chart?vs_currency=usd&days=${days}&interval=daily`,
   );
-  if (!res.ok) return [];
+  if (!res.ok) return { points: [], source: "coingecko" };
   const j: any = await res.json();
   const prices: [number, number][] = j?.prices ?? [];
-  return prices.map(([ms, p]) => ({ t: Math.floor(ms / 1000), p }));
+  const vols: [number, number][] = j?.total_volumes ?? [];
+  const volMap = new Map<number, number>();
+  for (const [ms, v] of vols) {
+    volMap.set(Math.floor(ms / 1000), v);
+  }
+  const points = prices.map(([ms, p]) => {
+    const t = Math.floor(ms / 1000);
+    const pt: PricePoint = { t, p };
+    const v = volMap.get(t);
+    if (v != null) pt.v = v;
+    return pt;
+  });
+  return { points, source: "coingecko" };
+}
+
+export interface PriceHistory {
+  points: PricePoint[];
+  source: string;
 }
 
 export const getPriceHistory = createServerFn({ method: "GET" }).handler(
-  async (): Promise<PricePoint[]> => {
+  async (): Promise<PriceHistory> => {
     const days = 30;
     const key = process.env.CMC_API;
     if (key) {
       try {
         const cmc = await cmcHistory(key, days);
-        if (cmc && cmc.length) return cmc;
+        if (cmc && cmc.points.length) return cmc;
       } catch (err) {
         console.error("CMC history fetch failed:", err);
       }
@@ -181,7 +206,7 @@ export const getPriceHistory = createServerFn({ method: "GET" }).handler(
       return await coinGeckoHistory(days);
     } catch (err) {
       console.error("CoinGecko history fetch failed:", err);
-      return [];
+      return { points: [], source: "none" };
     }
   },
 );

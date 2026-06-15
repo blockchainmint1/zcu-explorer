@@ -10,10 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as RichlistRouteImport } from './routes/richlist'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as NetworkRouteImport } from './routes/network'
 import { Route as MovementRouteImport } from './routes/movement'
 import { Route as MempoolRouteImport } from './routes/mempool'
+import { Route as ClaimRouteImport } from './routes/claim'
 import { Route as ApiRouteImport } from './routes/api'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TxTxidRouteImport } from './routes/tx.$txid'
@@ -23,6 +25,11 @@ import { Route as AddressAddressRouteImport } from './routes/address.$address'
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RichlistRoute = RichlistRouteImport.update({
+  id: '/richlist',
+  path: '/richlist',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -43,6 +50,11 @@ const MovementRoute = MovementRouteImport.update({
 const MempoolRoute = MempoolRouteImport.update({
   id: '/mempool',
   path: '/mempool',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClaimRoute = ClaimRouteImport.update({
+  id: '/claim',
+  path: '/claim',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRoute = ApiRouteImport.update({
@@ -74,10 +86,12 @@ const AddressAddressRoute = AddressAddressRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api': typeof ApiRoute
+  '/claim': typeof ClaimRoute
   '/mempool': typeof MempoolRoute
   '/movement': typeof MovementRoute
   '/network': typeof NetworkRoute
   '/privacy': typeof PrivacyRoute
+  '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
   '/block/$hash': typeof BlockHashRoute
@@ -86,10 +100,12 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api': typeof ApiRoute
+  '/claim': typeof ClaimRoute
   '/mempool': typeof MempoolRoute
   '/movement': typeof MovementRoute
   '/network': typeof NetworkRoute
   '/privacy': typeof PrivacyRoute
+  '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
   '/block/$hash': typeof BlockHashRoute
@@ -99,10 +115,12 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api': typeof ApiRoute
+  '/claim': typeof ClaimRoute
   '/mempool': typeof MempoolRoute
   '/movement': typeof MovementRoute
   '/network': typeof NetworkRoute
   '/privacy': typeof PrivacyRoute
+  '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
   '/block/$hash': typeof BlockHashRoute
@@ -113,10 +131,12 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/api'
+    | '/claim'
     | '/mempool'
     | '/movement'
     | '/network'
     | '/privacy'
+    | '/richlist'
     | '/terms'
     | '/address/$address'
     | '/block/$hash'
@@ -125,10 +145,12 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/api'
+    | '/claim'
     | '/mempool'
     | '/movement'
     | '/network'
     | '/privacy'
+    | '/richlist'
     | '/terms'
     | '/address/$address'
     | '/block/$hash'
@@ -137,10 +159,12 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/api'
+    | '/claim'
     | '/mempool'
     | '/movement'
     | '/network'
     | '/privacy'
+    | '/richlist'
     | '/terms'
     | '/address/$address'
     | '/block/$hash'
@@ -150,10 +174,12 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiRoute: typeof ApiRoute
+  ClaimRoute: typeof ClaimRoute
   MempoolRoute: typeof MempoolRoute
   MovementRoute: typeof MovementRoute
   NetworkRoute: typeof NetworkRoute
   PrivacyRoute: typeof PrivacyRoute
+  RichlistRoute: typeof RichlistRoute
   TermsRoute: typeof TermsRoute
   AddressAddressRoute: typeof AddressAddressRoute
   BlockHashRoute: typeof BlockHashRoute
@@ -167,6 +193,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/richlist': {
+      id: '/richlist'
+      path: '/richlist'
+      fullPath: '/richlist'
+      preLoaderRoute: typeof RichlistRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -195,6 +228,13 @@ declare module '@tanstack/react-router' {
       path: '/mempool'
       fullPath: '/mempool'
       preLoaderRoute: typeof MempoolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/claim': {
+      id: '/claim'
+      path: '/claim'
+      fullPath: '/claim'
+      preLoaderRoute: typeof ClaimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api': {
@@ -238,10 +278,12 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiRoute: ApiRoute,
+  ClaimRoute: ClaimRoute,
   MempoolRoute: MempoolRoute,
   MovementRoute: MovementRoute,
   NetworkRoute: NetworkRoute,
   PrivacyRoute: PrivacyRoute,
+  RichlistRoute: RichlistRoute,
   TermsRoute: TermsRoute,
   AddressAddressRoute: AddressAddressRoute,
   BlockHashRoute: BlockHashRoute,

@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
+import { QRCodeSVG } from "qrcode.react";
 import { api, formatSats, shortHash, timeAgo } from "@/lib/txc-api";
 import { HashLink } from "@/components/HashLink";
+import { Copy, Check } from "lucide-react";
+import { useState } from "react";
 
 const addrQO = (address: string) =>
   queryOptions({
@@ -80,9 +83,13 @@ function AddressPage() {
         <h1 className="font-mono text-lg sm:text-xl break-all text-primary">
           {address}
         </h1>
+        <AddressCopy address={address} />
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="sm:col-span-2 lg:col-span-1 border border-border bg-card p-4 flex items-center justify-center">
+          <QRCodeSVG value={address} size={128} bgColor="transparent" fgColor="currentColor" />
+        </div>
         <Field label="Balance">{formatSats(confirmedBalance)}</Field>
         <Field label="Unconfirmed">{formatSats(mempoolBalance)}</Field>
         <Field label="Total received">
@@ -141,5 +148,27 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <span className="label-eyebrow">{label}</span>
       <div className="font-mono text-sm">{children}</div>
     </div>
+  );
+}
+
+function AddressCopy({ address }: { address: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // ignore
+    }
+  };
+  return (
+    <button
+      onClick={handleCopy}
+      className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+    >
+      {copied ? <Check size={12} /> : <Copy size={12} />}
+      {copied ? "Copied" : "Copy address"}
+    </button>
   );
 }
