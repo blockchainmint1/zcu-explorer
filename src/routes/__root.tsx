@@ -227,6 +227,7 @@ function SiteFooter() {
             <li><Link to="/mempool" className="hover:text-foreground">Mempool</Link></li>
             <li><Link to="/movement" className="hover:text-foreground">Movement</Link></li>
             <li><Link to="/network" className="hover:text-foreground">Network peers</Link></li>
+            <li><Link to="/richlist" className="hover:text-foreground">Richlist</Link></li>
             <li><Link to="/api" className="hover:text-foreground">API</Link></li>
           </ul>
         </div>
@@ -243,6 +244,7 @@ function SiteFooter() {
                 Build on TXC
               </a>
             </li>
+            <li><Link to="/claim" className="hover:text-foreground">Claim Address</Link></li>
             <li><Link to="/privacy" className="hover:text-foreground">Privacy</Link></li>
             <li><Link to="/terms" className="hover:text-foreground">Terms</Link></li>
           </ul>
