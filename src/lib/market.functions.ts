@@ -112,3 +112,25 @@ export const getMarketData = createServerFn({ method: "GET" }).handler(
     return EMPTY;
   },
 );
+
+export interface PricePoint {
+  t: number; // unix seconds
+  p: number; // usd price
+}
+
+export const getPriceHistory = createServerFn({ method: "GET" }).handler(
+  async (): Promise<PricePoint[]> => {
+    try {
+      const res = await fetch(
+        "https://api.coingecko.com/api/v3/coins/texitcoin/market_chart?vs_currency=usd&days=30&interval=daily",
+      );
+      if (!res.ok) return [];
+      const j: any = await res.json();
+      const prices: [number, number][] = j?.prices ?? [];
+      return prices.map(([ms, p]) => ({ t: Math.floor(ms / 1000), p }));
+    } catch (err) {
+      console.error("price history fetch failed:", err);
+      return [];
+    }
+  },
+);
