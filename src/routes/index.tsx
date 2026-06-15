@@ -118,6 +118,7 @@ function Index() {
       <Stats />
       <Mining />
       <LatestBlocks />
+      <LatestTransactions />
     </div>
   );
 }
