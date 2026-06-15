@@ -13,8 +13,10 @@ import { StatTile } from "@/components/StatTile";
 import { HashLink } from "@/components/HashLink";
 import { formatUsd } from "@/lib/coingecko";
 import { getMarketData } from "@/lib/market.functions";
+import { getPriceHistory } from "@/lib/market.functions";
 import { getMoneySupply, getNetworkHashps } from "@/lib/legacy.functions";
 import { TimeAgo } from "@/components/TimeAgo";
+import { SparkChart } from "@/components/SparkChart";
 
 const blocksQO = queryOptions({
   queryKey: ["blocks", "latest"],
@@ -58,6 +60,12 @@ const rewardQO = queryOptions({
   queryKey: ["mining", "reward-stats", 100],
   queryFn: () => api.rewardStats(100),
   refetchInterval: 120_000,
+});
+const priceHistoryQO = queryOptions({
+  queryKey: ["market", "txc", "history"],
+  queryFn: () => getPriceHistory(),
+  refetchInterval: 5 * 60_000,
+  retry: 1,
 });
 
 export const Route = createFileRoute("/")({
@@ -105,10 +113,100 @@ function Index() {
         <SearchBar size="lg" />
       </section>
 
+      <Charts />
       <Market />
       <Stats />
       <Mining />
       <LatestBlocks />
+    </div>
+  );
+}
+
+function Charts() {
+  const price = useQuery(priceHistoryQO).data;
+  const hashrate = useQuery(hashrateQO).data;
+
+  const priceData = (price ?? []).map((p) => ({ x: p.t, y: p.p }));
+  const hashData = (hashrate?.hashrates ?? []).map((h) => ({
+    x: h.timestamp,
+    y: h.avgHashrate,
+  }));
+
+  const priceFirst = priceData[0]?.y ?? 0;
+  const priceLast = priceData[priceData.length - 1]?.y ?? 0;
+  const priceChange = priceFirst ? ((priceLast - priceFirst) / priceFirst) * 100 : 0;
+  const priceUp = priceChange >= 0;
+
+  const hashLast = hashData[hashData.length - 1]?.y ?? 0;
+  const hashFirst = hashData[0]?.y ?? 0;
+  const hashChange = hashFirst ? ((hashLast - hashFirst) / hashFirst) * 100 : 0;
+  const hashUp = hashChange >= 0;
+
+  const fmtDate = (t: number) =>
+    new Date(t * 1000).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+    });
+
+  return (
+    <section className="grid gap-3 md:grid-cols-2">
+      <ChartCard
+        label="Price · 30d"
+        value={priceLast ? formatUsd(priceLast) : "—"}
+        change={priceChange}
+        up={priceUp}
+      >
+        <SparkChart
+          data={priceData}
+          color={priceUp ? "oklch(0.72 0.17 155)" : "var(--destructive)"}
+          formatY={(v) => formatUsd(v)}
+          formatX={fmtDate}
+        />
+      </ChartCard>
+      <ChartCard
+        label="Network hashrate · last blocks"
+        value={hashLast ? formatHashrate(hashLast) : "—"}
+        change={hashChange}
+        up={hashUp}
+      >
+        <SparkChart
+          data={hashData}
+          color="var(--primary)"
+          formatY={(v) => formatHashrate(v)}
+          formatX={fmtDate}
+        />
+      </ChartCard>
+    </section>
+  );
+}
+
+function ChartCard({
+  label,
+  value,
+  change,
+  up,
+  children,
+}: {
+  label: string;
+  value: React.ReactNode;
+  change: number;
+  up: boolean;
+  children: React.ReactNode;
+}) {
+  const changeColor = up ? "text-emerald-400" : "text-destructive";
+  return (
+    <div className="border border-border bg-card p-4 space-y-3">
+      <div className="flex items-baseline justify-between">
+        <span className="label-eyebrow">{label}</span>
+        <span className={`text-xs font-mono ${changeColor}`}>
+          {up ? "+" : ""}
+          {change.toFixed(2)}%
+        </span>
+      </div>
+      <div className="text-2xl font-semibold tracking-tight font-mono">
+        {value}
+      </div>
+      {children}
     </div>
   );
 }
