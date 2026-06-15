@@ -16,7 +16,7 @@ interface SparkChartProps {
 
 export function SparkChart({
   data,
-  color = "hsl(var(--primary))",
+  color = "var(--primary)",
   height = 96,
   formatY = (v) => v.toString(),
   formatX = (v) => v.toString(),
@@ -35,7 +35,7 @@ export function SparkChart({
   const min = Math.min(...ys);
   const max = Math.max(...ys);
   const pad = (max - min) * 0.1 || max * 0.05 || 1;
-  const gradId = `spark-${color.replace(/[^a-z0-9]/gi, "")}`;
+  const gradId = `spark-${color.replace(/[^a-z0-9]/gi, "")}-${data.length}`;
   return (
     <div style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -49,14 +49,14 @@ export function SparkChart({
           <YAxis hide domain={[min - pad, max + pad]} />
           <Tooltip
             contentStyle={{
-              background: "hsl(var(--card))",
-              border: "1px solid hsl(var(--border))",
+              background: "var(--card)",
+              border: "1px solid var(--border)",
               borderRadius: 6,
               fontSize: 12,
               padding: "6px 8px",
             }}
-            labelStyle={{ color: "hsl(var(--muted-foreground))", fontSize: 10 }}
-            itemStyle={{ color: "hsl(var(--foreground))" }}
+            labelStyle={{ color: "var(--muted-foreground)", fontSize: 10 }}
+            itemStyle={{ color: "var(--foreground)" }}
             formatter={(v: number) => [formatY(v), ""]}
             labelFormatter={(v: number) => formatX(v)}
             separator=""
