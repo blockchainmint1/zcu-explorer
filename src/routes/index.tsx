@@ -258,7 +258,7 @@ function LatestBlocks() {
               </Link>
             </div>
             <div className="col-span-2 text-muted-foreground font-mono">
-              {timeAgo(b.timestamp)}
+              <TimeAgo unix={b.timestamp} />
             </div>
             <div className="col-span-1 text-right font-mono">{b.tx_count}</div>
             <div className="col-span-2 text-right font-mono text-muted-foreground">
