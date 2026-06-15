@@ -123,10 +123,14 @@ function Index() {
 }
 
 function Charts() {
-  const price = useQuery(priceHistoryQO).data;
+  const history = useQuery(priceHistoryQO).data;
   const hashrate = useQuery(hashrateQO).data;
+  const price = history?.points ?? [];
 
-  const priceData = (price ?? []).map((p) => ({ x: p.t, y: p.p }));
+  const priceData = price.map((p) => ({ x: p.t, y: p.p }));
+  const volData = price
+    .filter((p) => p.v != null)
+    .map((p) => ({ x: p.t, y: p.v! }));
   const hashData = (hashrate?.hashrates ?? []).map((h) => ({
     x: h.timestamp,
     y: h.avgHashrate,
@@ -142,24 +146,50 @@ function Charts() {
   const hashChange = hashFirst ? ((hashLast - hashFirst) / hashFirst) * 100 : 0;
   const hashUp = hashChange >= 0;
 
+  const volLast = volData[volData.length - 1]?.y ?? 0;
+  const volFirst = volData[0]?.y ?? 0;
+  const volChange = volFirst ? ((volLast - volFirst) / volFirst) * 100 : 0;
+  const volUp = volChange >= 0;
+
   const fmtDate = (t: number) =>
     new Date(t * 1000).toLocaleDateString(undefined, {
       month: "short",
       day: "numeric",
     });
 
+  const historySource = history?.source === "coinmarketcap"
+    ? "via CoinMarketCap"
+    : history?.source === "coingecko"
+      ? "via CoinGecko"
+      : "";
+
   return (
-    <section className="grid gap-3 md:grid-cols-2">
+    <section className="grid gap-3 md:grid-cols-3">
       <ChartCard
         label="Price · 30d"
         value={priceLast ? formatUsd(priceLast) : "—"}
         change={priceChange}
         up={priceUp}
+        source={historySource}
       >
         <SparkChart
           data={priceData}
           color={priceUp ? "oklch(0.72 0.17 155)" : "var(--destructive)"}
           formatY={(v) => formatUsd(v)}
+          formatX={fmtDate}
+        />
+      </ChartCard>
+      <ChartCard
+        label="Volume · 30d"
+        value={volLast ? formatUsd(volLast, { compact: true }) : "—"}
+        change={volChange}
+        up={volUp}
+        source={historySource}
+      >
+        <SparkChart
+          data={volData}
+          color="var(--primary)"
+          formatY={(v) => formatUsd(v, { compact: true })}
           formatX={fmtDate}
         />
       </ChartCard>
