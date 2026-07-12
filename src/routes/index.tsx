@@ -210,7 +210,7 @@ function Charts() {
         />
       </ChartCard>
       <ChartCard
-        label="Network hashrate · last blocks"
+        label="Network hashrate · 3 months"
         value={hashLast ? formatHashrate(hashLast) : "—"}
         change={hashChange}
         up={hashUp}
