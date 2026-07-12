@@ -144,6 +144,9 @@ function ApiPage() {
           <div>
             <h2 className="label-eyebrow">{g.title}</h2>
             <p className="text-xs text-muted-foreground">{g.description}</p>
+            <p className="text-[10px] tracking-widest text-muted-foreground/60 font-mono uppercase mt-1">
+              base · {g.base ?? BASE}
+            </p>
           </div>
           <div className="border border-border bg-card divide-y divide-border">
             {g.endpoints.map((e) => (
@@ -155,7 +158,7 @@ function ApiPage() {
                   {e.method}
                 </span>
                 <a
-                  href={`${BASE}${e.path.replace(/\{[^}]+\}/g, (m) => m)}`}
+                  href={`${g.base ?? BASE}${e.path.replace(/\{[^}]+\}/g, (m) => m)}`}
                   className="font-mono text-sm hover:text-primary"
                   target="_blank"
                   rel="noreferrer"
