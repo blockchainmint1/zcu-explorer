@@ -32,6 +32,7 @@ const diffQO = queryOptions({
   queryKey: ["difficulty-adjustment"],
   queryFn: () => api.difficultyAdjustment(),
   refetchInterval: 60_000,
+  staleTime: 30_000,
 });
 const hashrateQO = queryOptions({
   queryKey: ["hashrate", "3d"],

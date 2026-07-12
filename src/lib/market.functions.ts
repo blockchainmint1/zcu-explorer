@@ -210,3 +210,50 @@ export const getPriceHistory = createServerFn({ method: "GET" }).handler(
     }
   },
 );
+
+export interface Ticker {
+  exchange: string;
+  exchangeUrl?: string;
+  pair: string; // e.g. "TXC/USDT"
+  priceUsd: number | null;
+  volume24hUsd: number | null;
+  tradeUrl?: string;
+  lastTraded?: string;
+}
+
+export interface Tickers {
+  tickers: Ticker[];
+  source: "coingecko" | "none";
+}
+
+export const getMarketTickers = createServerFn({ method: "GET" }).handler(
+  async (): Promise<Tickers> => {
+    try {
+      const res = await fetch(
+        "https://api.coingecko.com/api/v3/coins/texitcoin/tickers?include_exchange_logo=false&depth=false",
+      );
+      if (!res.ok) return { tickers: [], source: "none" };
+      const j: any = await res.json();
+      const raw: any[] = j?.tickers ?? [];
+      const tickers: Ticker[] = raw
+        .map((t) => ({
+          exchange: t?.market?.name ?? "Unknown",
+          exchangeUrl: t?.market?.identifier
+            ? `https://www.coingecko.com/en/exchanges/${t.market.identifier}`
+            : undefined,
+          pair: `${t?.base ?? "TXC"}/${t?.target ?? ""}`.replace(/\/$/, ""),
+          priceUsd: t?.converted_last?.usd ?? null,
+          volume24hUsd: t?.converted_volume?.usd ?? null,
+          tradeUrl: t?.trade_url ?? undefined,
+          lastTraded: t?.last_traded_at ?? undefined,
+        }))
+        .sort(
+          (a, b) => (b.volume24hUsd ?? 0) - (a.volume24hUsd ?? 0),
+        );
+      return { tickers, source: "coingecko" };
+    } catch (err) {
+      console.error("CG tickers fetch failed:", err);
+      return { tickers: [], source: "none" };
+    }
+  },
+);

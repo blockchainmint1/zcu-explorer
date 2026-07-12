@@ -15,6 +15,8 @@ const LEGACY_FNS = new Set([
   "getmaxmoney",
   "getmoneysupply",
   "getnetworkhashps",
+  "getvotelist",
+  "getmasternodecount",
 ]);
 
 async function proxy(url: string, method: string, body: BodyInit | null) {

@@ -1,14 +1,26 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { HashLink } from "@/components/HashLink";
+import {
+  ADDRESS_LABELS,
+  CATEGORY_META,
+  labelsByCategory,
+  type LabelCategory,
+} from "@/lib/address-labels";
 
 export const Route = createFileRoute("/claim")({
   head: () => ({
     meta: [
-      { title: "Claim Address — TXC Explorer" },
+      { title: "Address Directory — TXC Explorer" },
       {
         name: "description",
-        content: "Verify ownership of a TEXITcoin address by signing a message.",
+        content:
+          "Directory of known TEXITcoin addresses — system, team, exchange, and community wallets — plus how to claim your own.",
+      },
+      { property: "og:title", content: "TEXITcoin Address Directory" },
+      {
+        property: "og:description",
+        content:
+          "Known TEXITcoin system, team, exchange, and community wallets.",
       },
     ],
   }),
@@ -17,23 +29,96 @@ export const Route = createFileRoute("/claim")({
 
 function ClaimPage() {
   const [address, setAddress] = useState("");
+  const grouped = labelsByCategory();
+  const categories = (Object.keys(grouped) as LabelCategory[]).filter(
+    (c) => grouped[c].length > 0,
+  );
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 space-y-8">
+    <div className="mx-auto max-w-5xl px-4 py-10 space-y-10">
       <div className="space-y-2">
-        <span className="label-eyebrow">Verify</span>
+        <span className="label-eyebrow">Directory</span>
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
-          Claim Address
+          Known addresses
         </h1>
-        <p className="text-muted-foreground text-sm max-w-xl">
-          Prove ownership of a TEXITcoin address by signing a verification
-          message with your wallet.
+        <p className="text-muted-foreground text-sm max-w-2xl">
+          Publicly labeled TEXITcoin addresses — protocol wallets, team
+          reserves, exchanges, and pools. Every address links through to its
+          full history on the explorer.
         </p>
       </div>
 
-      <div className="border border-border bg-card p-6 space-y-4">
-        <label className="block text-sm font-medium">Address to claim</label>
-        <div className="flex gap-2">
+      <section className="space-y-6">
+        {ADDRESS_LABELS.length === 0 && (
+          <div className="border border-border bg-card p-6 text-sm text-muted-foreground">
+            No addresses labeled yet.
+          </div>
+        )}
+        {categories.map((cat) => (
+          <div key={cat} className="space-y-3">
+            <div>
+              <h2 className="text-lg font-semibold">{CATEGORY_META[cat].label}</h2>
+              <p className="text-xs text-muted-foreground">
+                {CATEGORY_META[cat].description}
+              </p>
+            </div>
+            <div className="border border-border bg-card divide-y divide-border">
+              {grouped[cat].map((l) => (
+                <div
+                  key={l.address}
+                  className="px-4 py-4 flex flex-col sm:flex-row sm:items-center gap-3"
+                >
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-medium text-sm">{l.name}</span>
+                      {l.verified && (
+                        <span className="text-[10px] tracking-wider uppercase font-mono px-1.5 py-0.5 bg-primary/10 text-primary rounded">
+                          verified
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground max-w-xl">
+                      {l.description}
+                      {l.url && (
+                        <>
+                          {" "}
+                          <a
+                            href={l.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-primary hover:underline"
+                          >
+                            link ↗
+                          </a>
+                        </>
+                      )}
+                    </p>
+                    <Link
+                      to="/address/$address"
+                      params={{ address: l.address }}
+                      className="block font-mono text-xs text-primary/90 hover:underline break-all"
+                    >
+                      {l.address}
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="border border-border bg-card p-6 space-y-4">
+        <div className="space-y-1">
+          <span className="label-eyebrow">Look up an address</span>
+          <p className="text-xs text-muted-foreground">
+            Paste any TEXITcoin address to see its balance and history.
+          </p>
+        </div>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => e.preventDefault()}
+        >
           <input
             type="text"
             value={address}
@@ -48,43 +133,43 @@ function ClaimPage() {
           >
             Lookup
           </Link>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Enter an address to view its details. Full claim verification with
-          message signing is coming soon.
-        </p>
-      </div>
+        </form>
+      </section>
 
-      <div className="space-y-3">
-        <h2 className="label-eyebrow">How it works</h2>
+      <section className="space-y-3">
+        <h2 className="label-eyebrow">Claim your address</h2>
+        <p className="text-sm text-muted-foreground max-w-2xl">
+          Own a TEXITcoin address and want it labeled here? Message-signature
+          verification is on the roadmap. For now, reach out at{" "}
+          <a
+            href="https://texitcoin.org"
+            target="_blank"
+            rel="noreferrer"
+            className="text-primary hover:underline"
+          >
+            texitcoin.org
+          </a>{" "}
+          with your address, a display name, and a signed message proving
+          ownership.
+        </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <StepCard
             step="1"
             title="Generate message"
-            desc="Create a unique verification message tied to your address."
+            desc="We'll give you a unique verification message tied to your address."
           />
           <StepCard
             step="2"
             title="Sign with wallet"
-            desc="Use your private key to cryptographically sign the message."
+            desc="Use Sign Message in the TEXITcoin wallet to sign it with your private key."
           />
           <StepCard
             step="3"
-            title="Verify on-chain"
-            desc="We validate the signature matches your address publicly."
+            title="We verify & publish"
+            desc="We validate the signature and add you to the directory."
           />
         </div>
-      </div>
-
-      <div className="border border-border bg-card p-6 space-y-3">
-        <h3 className="text-sm font-semibold">Supported wallets</h3>
-        <ul className="text-sm text-muted-foreground space-y-1">
-          <li>• Any wallet that supports Bitcoin message signing</li>
-          <li>• Sparrow Wallet</li>
-          <li>• Electrum (TEXITcoin fork)</li>
-          <li>• Hardware wallets via compatible software</li>
-        </ul>
-      </div>
+      </section>
     </div>
   );
 }

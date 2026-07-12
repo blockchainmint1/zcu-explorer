@@ -15,10 +15,13 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as NetworkRouteImport } from './routes/network'
 import { Route as MovementRouteImport } from './routes/movement'
 import { Route as MempoolRouteImport } from './routes/mempool'
+import { Route as MarketsRouteImport } from './routes/markets'
+import { Route as InfoRouteImport } from './routes/info'
 import { Route as ClaimRouteImport } from './routes/claim'
 import { Route as ApiRouteImport } from './routes/api'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TxTxidRouteImport } from './routes/tx.$txid'
+import { Route as QrHashRouteImport } from './routes/qr.$hash'
 import { Route as ExtSplatRouteImport } from './routes/ext.$'
 import { Route as BlockHashRouteImport } from './routes/block.$hash'
 import { Route as ApiFnRouteImport } from './routes/api.$fn'
@@ -55,6 +58,16 @@ const MempoolRoute = MempoolRouteImport.update({
   path: '/mempool',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MarketsRoute = MarketsRouteImport.update({
+  id: '/markets',
+  path: '/markets',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InfoRoute = InfoRouteImport.update({
+  id: '/info',
+  path: '/info',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ClaimRoute = ClaimRouteImport.update({
   id: '/claim',
   path: '/claim',
@@ -73,6 +86,11 @@ const IndexRoute = IndexRouteImport.update({
 const TxTxidRoute = TxTxidRouteImport.update({
   id: '/tx/$txid',
   path: '/tx/$txid',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QrHashRoute = QrHashRouteImport.update({
+  id: '/qr/$hash',
+  path: '/qr/$hash',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExtSplatRoute = ExtSplatRouteImport.update({
@@ -105,6 +123,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api': typeof ApiRouteWithChildren
   '/claim': typeof ClaimRoute
+  '/info': typeof InfoRoute
+  '/markets': typeof MarketsRoute
   '/mempool': typeof MempoolRoute
   '/movement': typeof MovementRoute
   '/network': typeof NetworkRoute
@@ -115,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/api/$fn': typeof ApiFnRoute
   '/block/$hash': typeof BlockHashRoute
   '/ext/$': typeof ExtSplatRoute
+  '/qr/$hash': typeof QrHashRoute
   '/tx/$txid': typeof TxTxidRoute
   '/api/v1/$': typeof ApiV1SplatRoute
 }
@@ -122,6 +143,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api': typeof ApiRouteWithChildren
   '/claim': typeof ClaimRoute
+  '/info': typeof InfoRoute
+  '/markets': typeof MarketsRoute
   '/mempool': typeof MempoolRoute
   '/movement': typeof MovementRoute
   '/network': typeof NetworkRoute
@@ -132,6 +155,7 @@ export interface FileRoutesByTo {
   '/api/$fn': typeof ApiFnRoute
   '/block/$hash': typeof BlockHashRoute
   '/ext/$': typeof ExtSplatRoute
+  '/qr/$hash': typeof QrHashRoute
   '/tx/$txid': typeof TxTxidRoute
   '/api/v1/$': typeof ApiV1SplatRoute
 }
@@ -140,6 +164,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/api': typeof ApiRouteWithChildren
   '/claim': typeof ClaimRoute
+  '/info': typeof InfoRoute
+  '/markets': typeof MarketsRoute
   '/mempool': typeof MempoolRoute
   '/movement': typeof MovementRoute
   '/network': typeof NetworkRoute
@@ -150,6 +176,7 @@ export interface FileRoutesById {
   '/api/$fn': typeof ApiFnRoute
   '/block/$hash': typeof BlockHashRoute
   '/ext/$': typeof ExtSplatRoute
+  '/qr/$hash': typeof QrHashRoute
   '/tx/$txid': typeof TxTxidRoute
   '/api/v1/$': typeof ApiV1SplatRoute
 }
@@ -159,6 +186,8 @@ export interface FileRouteTypes {
     | '/'
     | '/api'
     | '/claim'
+    | '/info'
+    | '/markets'
     | '/mempool'
     | '/movement'
     | '/network'
@@ -169,6 +198,7 @@ export interface FileRouteTypes {
     | '/api/$fn'
     | '/block/$hash'
     | '/ext/$'
+    | '/qr/$hash'
     | '/tx/$txid'
     | '/api/v1/$'
   fileRoutesByTo: FileRoutesByTo
@@ -176,6 +206,8 @@ export interface FileRouteTypes {
     | '/'
     | '/api'
     | '/claim'
+    | '/info'
+    | '/markets'
     | '/mempool'
     | '/movement'
     | '/network'
@@ -186,6 +218,7 @@ export interface FileRouteTypes {
     | '/api/$fn'
     | '/block/$hash'
     | '/ext/$'
+    | '/qr/$hash'
     | '/tx/$txid'
     | '/api/v1/$'
   id:
@@ -193,6 +226,8 @@ export interface FileRouteTypes {
     | '/'
     | '/api'
     | '/claim'
+    | '/info'
+    | '/markets'
     | '/mempool'
     | '/movement'
     | '/network'
@@ -203,6 +238,7 @@ export interface FileRouteTypes {
     | '/api/$fn'
     | '/block/$hash'
     | '/ext/$'
+    | '/qr/$hash'
     | '/tx/$txid'
     | '/api/v1/$'
   fileRoutesById: FileRoutesById
@@ -211,6 +247,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiRoute: typeof ApiRouteWithChildren
   ClaimRoute: typeof ClaimRoute
+  InfoRoute: typeof InfoRoute
+  MarketsRoute: typeof MarketsRoute
   MempoolRoute: typeof MempoolRoute
   MovementRoute: typeof MovementRoute
   NetworkRoute: typeof NetworkRoute
@@ -220,6 +258,7 @@ export interface RootRouteChildren {
   AddressAddressRoute: typeof AddressAddressRoute
   BlockHashRoute: typeof BlockHashRoute
   ExtSplatRoute: typeof ExtSplatRoute
+  QrHashRoute: typeof QrHashRoute
   TxTxidRoute: typeof TxTxidRoute
 }
 
@@ -267,6 +306,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MempoolRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/markets': {
+      id: '/markets'
+      path: '/markets'
+      fullPath: '/markets'
+      preLoaderRoute: typeof MarketsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/info': {
+      id: '/info'
+      path: '/info'
+      fullPath: '/info'
+      preLoaderRoute: typeof InfoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/claim': {
       id: '/claim'
       path: '/claim'
@@ -293,6 +346,13 @@ declare module '@tanstack/react-router' {
       path: '/tx/$txid'
       fullPath: '/tx/$txid'
       preLoaderRoute: typeof TxTxidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qr/$hash': {
+      id: '/qr/$hash'
+      path: '/qr/$hash'
+      fullPath: '/qr/$hash'
+      preLoaderRoute: typeof QrHashRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ext/$': {
@@ -349,6 +409,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiRoute: ApiRouteWithChildren,
   ClaimRoute: ClaimRoute,
+  InfoRoute: InfoRoute,
+  MarketsRoute: MarketsRoute,
   MempoolRoute: MempoolRoute,
   MovementRoute: MovementRoute,
   NetworkRoute: NetworkRoute,
@@ -358,18 +420,9 @@ const rootRouteChildren: RootRouteChildren = {
   AddressAddressRoute: AddressAddressRoute,
   BlockHashRoute: BlockHashRoute,
   ExtSplatRoute: ExtSplatRoute,
+  QrHashRoute: QrHashRoute,
   TxTxidRoute: TxTxidRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
