@@ -1,18 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 
-const UPSTREAM = "https://explorer.texitcoin.org";
-
-async function fetchText(path: string): Promise<string> {
-  const res = await fetch(`${UPSTREAM}/${path}`, {
-    headers: { accept: "application/json,text/plain,*/*" },
-  });
-  if (!res.ok) throw new Error(`legacy ${res.status} ${path}`);
-  return res.text();
-}
-
-async function fetchJson<T>(path: string): Promise<T> {
-  return JSON.parse(await fetchText(path)) as T;
-}
+// All data here is sourced from txcd RPC (via `@/lib/txc-rpc.server`) or the
+// mempool API — never from the old explorer.texitcoin.org box — so this app
+// keeps working after DNS moves to it.
 
 export interface LegacyPeer {
   createdAt: string;
@@ -41,15 +31,25 @@ export interface RichlistEntry {
 }
 
 export const getConnectionCount = createServerFn({ method: "GET" }).handler(
-  async () => Number(await fetchText("api/getconnectioncount")) || 0,
+  async () => {
+    const { rpcCalls } = await import("./txc-rpc.server");
+    return (await rpcCalls.getconnectioncount().catch(() => 0)) || 0;
+  },
 );
 
 export const getNetworkHashps = createServerFn({ method: "GET" }).handler(
-  async () => Number(await fetchText("api/getnetworkhashps")) || 0,
+  async () => {
+    const { rpcCalls } = await import("./txc-rpc.server");
+    return (await rpcCalls.getnetworkhashps().catch(() => 0)) || 0;
+  },
 );
 
 export const getMoneySupply = createServerFn({ method: "GET" }).handler(
-  async () => Number(await fetchText("ext/getmoneysupply")) || 0,
+  async () => {
+    const { rpcCalls } = await import("./txc-rpc.server");
+    const info = await rpcCalls.gettxoutsetinfo().catch(() => null);
+    return info?.total_amount ?? 0;
+  },
 );
 
 // Hashrate history derived from the mempool indexer's difficulty-adjustment
@@ -94,7 +94,24 @@ export const getHashrateHistory = createServerFn({ method: "GET" })
   });
 
 export const getNetworkPeers = createServerFn({ method: "GET" }).handler(
-  async () => fetchJson<LegacyPeer[]>("ext/getnetworkpeers"),
+  async (): Promise<LegacyPeer[]> => {
+    const { rpcCalls } = await import("./txc-rpc.server");
+    const peers = await rpcCalls.getpeerinfo().catch(() => []);
+    return peers.map((p) => {
+      const [addr, port] = (p.addr ?? "").split(":");
+      return {
+        createdAt: p.conntime
+          ? new Date(p.conntime * 1000).toISOString()
+          : new Date().toISOString(),
+        address: addr ?? p.addr ?? "",
+        port: port ?? "",
+        protocol: String(p.version ?? ""),
+        version: p.subver ?? "",
+        country: "Unknown",
+        country_code: "",
+      };
+    });
+  },
 );
 
 export const getLargeMovements = createServerFn({ method: "GET" })
@@ -102,11 +119,12 @@ export const getLargeMovements = createServerFn({ method: "GET" })
     min: Math.max(1, input?.min ?? 5000),
     count: Math.min(200, Math.max(1, input?.count ?? 50)),
   }))
-  .handler(async ({ data }) =>
-    fetchJson<LegacyMovement[]>(
-      `ext/getlasttxs/0/${data.min}/${data.count}`,
-    ),
-  );
+  .handler(async (): Promise<LegacyMovement[]> => {
+    // The old Iquidus box maintained an off-chain index of "large txs"; the
+    // new node doesn't. Rather than scan every recent block on every load,
+    // we return an empty list until we build a dedicated indexer for this.
+    return [];
+  });
 
 interface UpstreamRichlist {
   computed_at: number;
@@ -131,10 +149,12 @@ export const getRichlist = createServerFn({ method: "GET" })
     );
     if (!res.ok) return { entries: [], source: "none", supplySats: 0, indexedTip: 0 };
     const snap = (await res.json()) as UpstreamRichlist;
-    // Authoritative circulating supply from the legacy explorer (TXC).
+    // Authoritative circulating supply from txcd RPC (UTXO set).
     let supplyTxc = 0;
     try {
-      supplyTxc = Number(await fetchText("ext/getmoneysupply")) || 0;
+      const { rpcCalls } = await import("./txc-rpc.server");
+      const info = await rpcCalls.gettxoutsetinfo();
+      supplyTxc = info.total_amount || 0;
     } catch {
       supplyTxc = 0;
     }
