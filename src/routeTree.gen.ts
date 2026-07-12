@@ -20,6 +20,7 @@ import { Route as ApiRouteImport } from './routes/api'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TxTxidRouteImport } from './routes/tx.$txid'
 import { Route as BlockHashRouteImport } from './routes/block.$hash'
+import { Route as ApiSplatRouteImport } from './routes/api.$'
 import { Route as AddressAddressRouteImport } from './routes/address.$address'
 
 const TermsRoute = TermsRouteImport.update({
@@ -77,6 +78,11 @@ const BlockHashRoute = BlockHashRouteImport.update({
   path: '/block/$hash',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSplatRoute = ApiSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => ApiRoute,
+} as any)
 const AddressAddressRoute = AddressAddressRouteImport.update({
   id: '/address/$address',
   path: '/address/$address',
@@ -85,7 +91,7 @@ const AddressAddressRoute = AddressAddressRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/api': typeof ApiRoute
+  '/api': typeof ApiRouteWithChildren
   '/claim': typeof ClaimRoute
   '/mempool': typeof MempoolRoute
   '/movement': typeof MovementRoute
@@ -94,12 +100,13 @@ export interface FileRoutesByFullPath {
   '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
+  '/api/$': typeof ApiSplatRoute
   '/block/$hash': typeof BlockHashRoute
   '/tx/$txid': typeof TxTxidRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/api': typeof ApiRoute
+  '/api': typeof ApiRouteWithChildren
   '/claim': typeof ClaimRoute
   '/mempool': typeof MempoolRoute
   '/movement': typeof MovementRoute
@@ -108,13 +115,14 @@ export interface FileRoutesByTo {
   '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
+  '/api/$': typeof ApiSplatRoute
   '/block/$hash': typeof BlockHashRoute
   '/tx/$txid': typeof TxTxidRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/api': typeof ApiRoute
+  '/api': typeof ApiRouteWithChildren
   '/claim': typeof ClaimRoute
   '/mempool': typeof MempoolRoute
   '/movement': typeof MovementRoute
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
+  '/api/$': typeof ApiSplatRoute
   '/block/$hash': typeof BlockHashRoute
   '/tx/$txid': typeof TxTxidRoute
 }
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/richlist'
     | '/terms'
     | '/address/$address'
+    | '/api/$'
     | '/block/$hash'
     | '/tx/$txid'
   fileRoutesByTo: FileRoutesByTo
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/richlist'
     | '/terms'
     | '/address/$address'
+    | '/api/$'
     | '/block/$hash'
     | '/tx/$txid'
   id:
@@ -167,13 +178,14 @@ export interface FileRouteTypes {
     | '/richlist'
     | '/terms'
     | '/address/$address'
+    | '/api/$'
     | '/block/$hash'
     | '/tx/$txid'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ApiRoute: typeof ApiRoute
+  ApiRoute: typeof ApiRouteWithChildren
   ClaimRoute: typeof ClaimRoute
   MempoolRoute: typeof MempoolRoute
   MovementRoute: typeof MovementRoute
@@ -265,6 +277,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlockHashRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/$': {
+      id: '/api/$'
+      path: '/$'
+      fullPath: '/api/$'
+      preLoaderRoute: typeof ApiSplatRouteImport
+      parentRoute: typeof ApiRoute
+    }
     '/address/$address': {
       id: '/address/$address'
       path: '/address/$address'
@@ -275,9 +294,19 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface ApiRouteChildren {
+  ApiSplatRoute: typeof ApiSplatRoute
+}
+
+const ApiRouteChildren: ApiRouteChildren = {
+  ApiSplatRoute: ApiSplatRoute,
+}
+
+const ApiRouteWithChildren = ApiRoute._addFileChildren(ApiRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ApiRoute: ApiRoute,
+  ApiRoute: ApiRouteWithChildren,
   ClaimRoute: ClaimRoute,
   MempoolRoute: MempoolRoute,
   MovementRoute: MovementRoute,
@@ -292,13 +321,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
