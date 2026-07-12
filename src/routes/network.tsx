@@ -61,6 +61,8 @@ function NetworkPage() {
   const hashps = useSuspenseQuery(hashpsQO).data;
   const diff = useQuery(diffQO).data;
 
+  const countries = countryBreakdown(peers);
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 space-y-8">
       <div className="space-y-2">
@@ -84,6 +86,36 @@ function NetworkPage() {
           value={diff ? `#${diff.nextRetargetHeight.toLocaleString()}` : "—"}
         />
       </div>
+
+      {countries.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="label-eyebrow">Geographic distribution</h2>
+          <div className="border border-border bg-card p-4 space-y-2">
+            {countries.map((c) => (
+              <div key={c.code} className="grid grid-cols-12 items-center gap-3 text-sm">
+                <div className="col-span-4 sm:col-span-3 flex items-center gap-2">
+                  <span>{c.code ? flagEmoji(c.code) : "🌐"}</span>
+                  <span className="truncate">{c.name || "Unknown"}</span>
+                </div>
+                <div className="col-span-6 sm:col-span-8">
+                  <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-primary"
+                      style={{ width: `${c.pct}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="col-span-2 sm:col-span-1 text-right font-mono text-xs text-muted-foreground">
+                  {c.count}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Based on the peers connected to our explorer node in the last 24 hours.
+          </p>
+        </section>
+      )}
 
       <section className="space-y-3">
         <h2 className="label-eyebrow">Peers ({peers.length})</h2>
@@ -140,4 +172,20 @@ function flagEmoji(cc: string): string {
   return String.fromCodePoint(
     ...cc.toUpperCase().split("").map((c) => 0x1f1e6 - 65 + c.charCodeAt(0)),
   );
+}
+
+function countryBreakdown(peers: LegacyPeer[]) {
+  const counts = new Map<string, { code: string; name: string; count: number }>();
+  for (const p of peers) {
+    const code = (p.country_code || "").toUpperCase();
+    const key = code || "__";
+    const cur = counts.get(key) ?? { code, name: p.country || "", count: 0 };
+    cur.count += 1;
+    if (!cur.name && p.country) cur.name = p.country;
+    counts.set(key, cur);
+  }
+  const total = peers.length || 1;
+  return [...counts.values()]
+    .sort((a, b) => b.count - a.count)
+    .map((c) => ({ ...c, pct: (c.count / total) * 100 }));
 }
