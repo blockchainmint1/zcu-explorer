@@ -21,6 +21,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as TxTxidRouteImport } from './routes/tx.$txid'
 import { Route as ExtSplatRouteImport } from './routes/ext.$'
 import { Route as BlockHashRouteImport } from './routes/block.$hash'
+import { Route as ApiFnRouteImport } from './routes/api.$fn'
 import { Route as AddressAddressRouteImport } from './routes/address.$address'
 import { Route as ApiV1SplatRouteImport } from './routes/api.v1.$'
 
@@ -84,6 +85,11 @@ const BlockHashRoute = BlockHashRouteImport.update({
   path: '/block/$hash',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiFnRoute = ApiFnRouteImport.update({
+  id: '/$fn',
+  path: '/$fn',
+  getParentRoute: () => ApiRoute,
+} as any)
 const AddressAddressRoute = AddressAddressRouteImport.update({
   id: '/address/$address',
   path: '/address/$address',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
+  '/api/$fn': typeof ApiFnRoute
   '/block/$hash': typeof BlockHashRoute
   '/ext/$': typeof ExtSplatRoute
   '/tx/$txid': typeof TxTxidRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
+  '/api/$fn': typeof ApiFnRoute
   '/block/$hash': typeof BlockHashRoute
   '/ext/$': typeof ExtSplatRoute
   '/tx/$txid': typeof TxTxidRoute
@@ -139,6 +147,7 @@ export interface FileRoutesById {
   '/richlist': typeof RichlistRoute
   '/terms': typeof TermsRoute
   '/address/$address': typeof AddressAddressRoute
+  '/api/$fn': typeof ApiFnRoute
   '/block/$hash': typeof BlockHashRoute
   '/ext/$': typeof ExtSplatRoute
   '/tx/$txid': typeof TxTxidRoute
@@ -157,6 +166,7 @@ export interface FileRouteTypes {
     | '/richlist'
     | '/terms'
     | '/address/$address'
+    | '/api/$fn'
     | '/block/$hash'
     | '/ext/$'
     | '/tx/$txid'
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
     | '/richlist'
     | '/terms'
     | '/address/$address'
+    | '/api/$fn'
     | '/block/$hash'
     | '/ext/$'
     | '/tx/$txid'
@@ -189,6 +200,7 @@ export interface FileRouteTypes {
     | '/richlist'
     | '/terms'
     | '/address/$address'
+    | '/api/$fn'
     | '/block/$hash'
     | '/ext/$'
     | '/tx/$txid'
@@ -297,6 +309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlockHashRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/$fn': {
+      id: '/api/$fn'
+      path: '/$fn'
+      fullPath: '/api/$fn'
+      preLoaderRoute: typeof ApiFnRouteImport
+      parentRoute: typeof ApiRoute
+    }
     '/address/$address': {
       id: '/address/$address'
       path: '/address/$address'
@@ -315,10 +334,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface ApiRouteChildren {
+  ApiFnRoute: typeof ApiFnRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
 }
 
 const ApiRouteChildren: ApiRouteChildren = {
+  ApiFnRoute: ApiFnRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
 }
 
@@ -342,3 +363,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
