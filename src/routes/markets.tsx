@@ -5,6 +5,7 @@ import {
   getPriceHistory,
   getMarketTickers,
 } from "@/lib/market.functions";
+import { getMoneySupply } from "@/lib/legacy.functions";
 import { formatUsd } from "@/lib/coingecko";
 import { StatTile } from "@/components/StatTile";
 import { SparkChart } from "@/components/SparkChart";
@@ -25,6 +26,12 @@ const tickersQO = queryOptions({
   queryKey: ["market", "txc", "tickers"],
   queryFn: () => getMarketTickers(),
   refetchInterval: 5 * 60_000,
+  staleTime: 60_000,
+});
+const supplyQO = queryOptions({
+  queryKey: ["legacy", "supply"],
+  queryFn: () => getMoneySupply(),
+  refetchInterval: 120_000,
   staleTime: 60_000,
 });
 
@@ -49,6 +56,7 @@ export const Route = createFileRoute("/markets")({
     queryClient.ensureQueryData(marketQO);
     queryClient.ensureQueryData(historyQO);
     queryClient.ensureQueryData(tickersQO);
+    queryClient.ensureQueryData(supplyQO);
   },
   component: MarketsPage,
 });
@@ -57,6 +65,12 @@ function MarketsPage() {
   const market = useSuspenseQuery(marketQO).data;
   const history = useQuery(historyQO).data;
   const tickers = useQuery(tickersQO).data;
+  const onChainSupply = useQuery(supplyQO).data;
+  const circulating = onChainSupply || market.circulatingSupply || 0;
+  const marketCap =
+    onChainSupply && market.priceUsd
+      ? onChainSupply * market.priceUsd
+      : market.marketCapUsd;
 
   const priceData = (history?.points ?? []).map((p) => ({ x: p.t, y: p.p }));
   const volData = (history?.points ?? [])
@@ -106,7 +120,7 @@ function MarketsPage() {
         />
         <StatTile
           label="Market cap"
-          value={formatUsd(market.marketCapUsd, { compact: true })}
+          value={formatUsd(marketCap, { compact: true })}
         />
         <StatTile
           label="24h volume"
@@ -118,7 +132,7 @@ function MarketsPage() {
         />
         <StatTile
           label="Circulating"
-          value={`${Math.round(market.circulatingSupply).toLocaleString()} TXC`}
+          value={`${Math.round(circulating).toLocaleString()} TXC`}
           sub={
             market.maxSupply
               ? `of ${Math.round(market.maxSupply).toLocaleString()} max`

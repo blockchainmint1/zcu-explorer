@@ -269,11 +269,11 @@ function Market() {
   const changeColor =
     change >= 0 ? "text-emerald-400" : "text-destructive";
   const changeSign = change >= 0 ? "+" : "";
-  // Prefer on-chain supply when market provider reports 0.
-  const circulating = market.circulatingSupply || supply || 0;
+  // Prefer authoritative on-chain supply; fall back to market provider only if unavailable.
+  const circulating = supply || market.circulatingSupply || 0;
   const marketCap =
     market.marketCapUsd && market.marketCapUsd > 0
-      ? market.marketCapUsd
+      ? (supply && market.priceUsd ? supply * market.priceUsd : market.marketCapUsd)
       : circulating * market.priceUsd;
   return (
     <section className="space-y-3">
