@@ -1,54 +1,98 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-const LEGACY = "https://explorer.texitcoin.org";
+// Mirror the legacy Iquidus /api/<fn> surface that used to be served by
+// explorer.texitcoin.org. Everything is answered from txcd RPC directly so
+// this survives cutting over the DNS to point at this app.
 
-// Mirror the legacy Iquidus /api/<fn> surface used by the old explorer at
-// explorer.texitcoin.org. Anything not in this allowlist falls through as a
-// 404 so it doesn't shadow future page routes.
-const LEGACY_FNS = new Set([
-  "getdifficulty",
-  "getconnectioncount",
-  "getblockcount",
-  "getblockhash",
-  "getblock",
-  "getrawtransaction",
-  "getmaxmoney",
-  "getmoneysupply",
-  "getnetworkhashps",
-  "getvotelist",
-  "getmasternodecount",
-]);
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET, OPTIONS",
+  "access-control-allow-headers": "Content-Type, Authorization",
+} as const;
 
-async function proxy(url: string, method: string, body: BodyInit | null) {
-  const upstream = await fetch(url, { method, body });
-  const headers = new Headers();
-  const ct = upstream.headers.get("content-type");
-  if (ct) headers.set("content-type", ct);
-  headers.set("access-control-allow-origin", "*");
-  headers.set("access-control-allow-methods", "GET, OPTIONS");
-  headers.set("cache-control", "public, max-age=5");
-  return new Response(upstream.body, { status: upstream.status, headers });
+function text(body: string, status = 200) {
+  return new Response(body, {
+    status,
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "public, max-age=5",
+      ...CORS,
+    },
+  });
+}
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "public, max-age=5",
+      ...CORS,
+    },
+  });
+}
+
+function err(msg: string, status = 500) {
+  return text(msg, status);
 }
 
 export const Route = createFileRoute("/api/$fn")({
   server: {
     handlers: {
       GET: async ({ request, params }) => {
-        if (!LEGACY_FNS.has(params.fn)) {
-          return new Response("Not found", { status: 404 });
+        const url = new URL(request.url);
+        const { rpcCalls } = await import("@/lib/txc-rpc.server");
+        try {
+          switch (params.fn) {
+            case "getdifficulty":
+              return text(String(await rpcCalls.getdifficulty()));
+            case "getconnectioncount":
+              return text(String(await rpcCalls.getconnectioncount()));
+            case "getblockcount":
+              return text(String(await rpcCalls.getblockcount()));
+            case "getnetworkhashps":
+              return text(String(await rpcCalls.getnetworkhashps()));
+            case "getblockhash": {
+              const idx = Number(url.searchParams.get("index"));
+              if (!Number.isFinite(idx)) return err("index required", 400);
+              return text(await rpcCalls.getblockhash(idx));
+            }
+            case "getblock": {
+              const hash = url.searchParams.get("hash");
+              if (!hash) return err("hash required", 400);
+              return json(await rpcCalls.getblock(hash, 1));
+            }
+            case "getrawtransaction": {
+              const txid = url.searchParams.get("txid");
+              if (!txid) return err("txid required", 400);
+              const decrypt = url.searchParams.get("decrypt") === "1";
+              const result = await rpcCalls.getrawtransaction(txid, decrypt);
+              return decrypt ? json(result) : text(String(result));
+            }
+            case "getmoneysupply": {
+              // Old explorer returned "This method is disabled"; we can now
+              // answer it from RPC (UTXO set total).
+              const info = await rpcCalls.gettxoutsetinfo();
+              return text(String(info.total_amount));
+            }
+            case "getmaxmoney":
+              // TEXITcoin hard cap.
+              return text("2000000000");
+            case "getvotelist":
+              return json([]);
+            case "getmasternodecount":
+              return text("0");
+            default:
+              return new Response("Not found", { status: 404, headers: CORS });
+          }
+        } catch (e) {
+          return err((e as Error).message ?? "rpc error", 502);
         }
-        const search = new URL(request.url).search;
-        return proxy(`${LEGACY}/api/${params.fn}${search}`, "GET", null);
       },
       OPTIONS: async () =>
         new Response(null, {
           status: 204,
-          headers: {
-            "access-control-allow-origin": "*",
-            "access-control-allow-methods": "GET, OPTIONS",
-            "access-control-allow-headers": "Content-Type, Authorization",
-            "access-control-max-age": "86400",
-          },
+          headers: { ...CORS, "access-control-max-age": "86400" },
         }),
     },
   },
