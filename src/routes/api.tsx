@@ -23,10 +23,14 @@ export const Route = createFileRoute("/api")({
 type Group = {
   title: string;
   description: string;
+  base?: string;
   endpoints: { method: "GET"; path: string; description: string; example?: string }[];
 };
 
 const BASE = "https://api.mempool.texitcoin.org";
+// Legacy Iquidus-style endpoints are mirrored by this explorer (same origin)
+// and proxied to the old node — they do NOT live on the mempool API host.
+const LEGACY_BASE = "https://explorer2.texitcoin.org";
 
 const groups: Group[] = [
   {
@@ -55,13 +59,14 @@ const groups: Group[] = [
     endpoints: [
       { method: "GET", path: "/api/v1/address/{address}", description: "Balance and tx counts (chain + mempool)." },
       { method: "GET", path: "/api/v1/address/{address}/txs", description: "Recent transactions for an address." },
-      { method: "GET", path: "/api/address/_richlist?limit={n}", description: "Top holders (up to 500)." },
+      { method: "GET", path: "/api/address/_richlist?limit=500", description: "Top holders (up to 500)." },
     ],
   },
   {
     title: "Legacy explorer endpoints",
     description:
       "Mirrors of the old explorer.texitcoin.org Iquidus API. Kept live so anything still pointing at the old host keeps working.",
+    base: LEGACY_BASE,
     endpoints: [
       { method: "GET", path: "/api/getdifficulty", description: "Current network difficulty." },
       { method: "GET", path: "/api/getconnectioncount", description: "Peer count." },
