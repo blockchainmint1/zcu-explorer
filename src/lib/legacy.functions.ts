@@ -52,6 +52,47 @@ export const getMoneySupply = createServerFn({ method: "GET" }).handler(
   async () => Number(await fetchText("ext/getmoneysupply")) || 0,
 );
 
+// Hashrate history derived from the mempool indexer's difficulty-adjustment
+// series. The `/api/v1/mining/hashrate/*` endpoint returns an empty hashrate
+// array on this node, so we compute it ourselves:
+//   H ≈ difficulty * 2^32 / avg_block_time
+// Between two adjacent retargets the difficulty in effect is the *older*
+// entry's value, and avg_block_time is (t_new - t_old) / (h_new - h_old).
+type Adjustment = [time: number, height: number, difficulty: number, adjustment: number];
+export const getHashrateHistory = createServerFn({ method: "GET" })
+  .inputValidator((input: { period?: "1m" | "3m" | "6m" | "1y" | "3y" } | undefined) => ({
+    period: input?.period ?? "3m",
+  }))
+  .handler(async ({ data }): Promise<{
+    hashrates: { timestamp: number; avgHashrate: number }[];
+    currentHashrate: number;
+  }> => {
+    const res = await fetch(
+      `https://api.mempool.texitcoin.org/api/v1/mining/difficulty-adjustments/${data.period}`,
+      { headers: { accept: "application/json" } },
+    );
+    if (!res.ok) return { hashrates: [], currentHashrate: 0 };
+    const raw = (await res.json()) as Adjustment[];
+    // Sort ascending by time so we can walk pairs chronologically.
+    const sorted = [...raw].sort((a, b) => a[0] - b[0]);
+    const points: { timestamp: number; avgHashrate: number }[] = [];
+    for (let i = 1; i < sorted.length; i++) {
+      const [tPrev, hPrev, dPrev] = sorted[i - 1];
+      const [tNow, hNow] = sorted[i];
+      const dt = tNow - tPrev;
+      const dh = hNow - hPrev;
+      if (dt <= 0 || dh <= 0) continue;
+      const avgBlockTime = dt / dh;
+      const hashrate = (dPrev * Math.pow(2, 32)) / avgBlockTime;
+      points.push({ timestamp: tNow, avgHashrate: hashrate });
+    }
+    // Current hashrate: use the most recent difficulty against the target
+    // block time (600s for TXC), matching what `getnetworkhashps` reports.
+    const latest = sorted[sorted.length - 1];
+    const currentHashrate = latest ? (latest[2] * Math.pow(2, 32)) / 600 : 0;
+    return { hashrates: points, currentHashrate };
+  });
+
 export const getNetworkPeers = createServerFn({ method: "GET" }).handler(
   async () => fetchJson<LegacyPeer[]>("ext/getnetworkpeers"),
 );

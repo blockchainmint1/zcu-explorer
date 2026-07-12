@@ -14,7 +14,11 @@ import { HashLink } from "@/components/HashLink";
 import { formatUsd } from "@/lib/coingecko";
 import { getMarketData } from "@/lib/market.functions";
 import { getPriceHistory } from "@/lib/market.functions";
-import { getMoneySupply, getNetworkHashps } from "@/lib/legacy.functions";
+import {
+  getMoneySupply,
+  getNetworkHashps,
+  getHashrateHistory,
+} from "@/lib/legacy.functions";
 import { TimeAgo } from "@/components/TimeAgo";
 import { SparkChart } from "@/components/SparkChart";
 
@@ -35,9 +39,10 @@ const diffQO = queryOptions({
   staleTime: 30_000,
 });
 const hashrateQO = queryOptions({
-  queryKey: ["hashrate", "3d"],
-  queryFn: () => api.hashrate3d(),
-  refetchInterval: 60_000,
+  queryKey: ["hashrate", "history", "3m"],
+  queryFn: () => getHashrateHistory({ data: { period: "3m" } }),
+  refetchInterval: 5 * 60_000,
+  staleTime: 2 * 60_000,
 });
 const marketQO = queryOptions({
   queryKey: ["market", "txc"],
@@ -205,7 +210,7 @@ function Charts() {
         />
       </ChartCard>
       <ChartCard
-        label="Network hashrate · last blocks"
+        label="Network hashrate · 3 months"
         value={hashLast ? formatHashrate(hashLast) : "—"}
         change={hashChange}
         up={hashUp}
