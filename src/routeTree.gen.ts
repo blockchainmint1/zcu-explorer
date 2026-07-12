@@ -15,6 +15,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as NetworkRouteImport } from './routes/network'
 import { Route as MovementRouteImport } from './routes/movement'
 import { Route as MempoolRouteImport } from './routes/mempool'
+import { Route as ClaimRouteImport } from './routes/claim'
 import { Route as ApiRouteImport } from './routes/api'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as TxTxidRouteImport } from './routes/tx.$txid'
@@ -52,6 +53,11 @@ const MovementRoute = MovementRouteImport.update({
 const MempoolRoute = MempoolRouteImport.update({
   id: '/mempool',
   path: '/mempool',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClaimRoute = ClaimRouteImport.update({
+  id: '/claim',
+  path: '/claim',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRoute = ApiRouteImport.update({
@@ -98,6 +104,7 @@ const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api': typeof ApiRouteWithChildren
+  '/claim': typeof ClaimRoute
   '/mempool': typeof MempoolRoute
   '/movement': typeof MovementRoute
   '/network': typeof NetworkRoute
@@ -114,6 +121,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api': typeof ApiRouteWithChildren
+  '/claim': typeof ClaimRoute
   '/mempool': typeof MempoolRoute
   '/movement': typeof MovementRoute
   '/network': typeof NetworkRoute
@@ -131,6 +139,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api': typeof ApiRouteWithChildren
+  '/claim': typeof ClaimRoute
   '/mempool': typeof MempoolRoute
   '/movement': typeof MovementRoute
   '/network': typeof NetworkRoute
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/api'
+    | '/claim'
     | '/mempool'
     | '/movement'
     | '/network'
@@ -165,6 +175,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/api'
+    | '/claim'
     | '/mempool'
     | '/movement'
     | '/network'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/api'
+    | '/claim'
     | '/mempool'
     | '/movement'
     | '/network'
@@ -198,6 +210,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiRoute: typeof ApiRouteWithChildren
+  ClaimRoute: typeof ClaimRoute
   MempoolRoute: typeof MempoolRoute
   MovementRoute: typeof MovementRoute
   NetworkRoute: typeof NetworkRoute
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       path: '/mempool'
       fullPath: '/mempool'
       preLoaderRoute: typeof MempoolRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/claim': {
+      id: '/claim'
+      path: '/claim'
+      fullPath: '/claim'
+      preLoaderRoute: typeof ClaimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api': {
@@ -328,6 +348,7 @@ const ApiRouteWithChildren = ApiRoute._addFileChildren(ApiRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiRoute: ApiRouteWithChildren,
+  ClaimRoute: ClaimRoute,
   MempoolRoute: MempoolRoute,
   MovementRoute: MovementRoute,
   NetworkRoute: NetworkRoute,

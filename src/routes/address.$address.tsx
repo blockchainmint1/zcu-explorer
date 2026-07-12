@@ -5,6 +5,7 @@ import { api, formatSats, shortHash, timeAgo } from "@/lib/txc-api";
 import { HashLink } from "@/components/HashLink";
 import { Copy, Check } from "lucide-react";
 import { useState } from "react";
+import { labelFor, CATEGORY_META } from "@/lib/address-labels";
 
 const addrQO = (address: string) =>
   queryOptions({
@@ -84,6 +85,7 @@ function AddressPage() {
           {address}
         </h1>
         <AddressCopy address={address} />
+        <LabelBanner address={address} />
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -152,6 +154,44 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function AddressCopy({ address }: { address: string }) {
+  return <AddressCopyImpl address={address} />;
+}
+
+function LabelBanner({ address }: { address: string }) {
+  const label = labelFor(address);
+  if (!label) return null;
+  return (
+    <div className="mt-3 border border-primary/40 bg-primary/5 p-3 rounded-md flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="text-[10px] tracking-wider uppercase font-mono px-1.5 py-0.5 bg-primary/15 text-primary rounded">
+        {CATEGORY_META[label.category].label}
+      </span>
+      <span className="text-sm font-medium text-foreground">{label.name}</span>
+      {label.verified && (
+        <span className="text-[10px] tracking-wider uppercase font-mono text-primary">
+          verified
+        </span>
+      )}
+      <p className="text-xs text-muted-foreground w-full">
+        {label.description}
+        {label.url && (
+          <>
+            {" "}
+            <a
+              href={label.url}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary hover:underline"
+            >
+              link ↗
+            </a>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+function AddressCopyImpl({ address }: { address: string }) {
   const [copied, setCopied] = useState(false);
   const handleCopy = async () => {
     try {
