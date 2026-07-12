@@ -50,6 +50,34 @@ const groups: Group[] = [
     ],
   },
   {
+    title: "Addresses",
+    description: "Balances and history for any TXC address.",
+    endpoints: [
+      { method: "GET", path: "/api/v1/address/{address}", description: "Balance and tx counts (chain + mempool)." },
+      { method: "GET", path: "/api/v1/address/{address}/txs", description: "Recent transactions for an address." },
+      { method: "GET", path: "/api/address/_richlist?limit={n}", description: "Top holders (up to 500)." },
+    ],
+  },
+  {
+    title: "Legacy explorer endpoints",
+    description:
+      "Mirrors of the old explorer.texitcoin.org Iquidus API. Kept live so anything still pointing at the old host keeps working.",
+    endpoints: [
+      { method: "GET", path: "/api/getdifficulty", description: "Current network difficulty." },
+      { method: "GET", path: "/api/getconnectioncount", description: "Peer count." },
+      { method: "GET", path: "/api/getblockcount", description: "Current tip height." },
+      { method: "GET", path: "/api/getblockhash?index={h}", description: "Block hash for a height." },
+      { method: "GET", path: "/api/getblock?hash={h}", description: "Raw block by hash." },
+      { method: "GET", path: "/api/getrawtransaction?txid={id}&decrypt=1", description: "Raw transaction." },
+      { method: "GET", path: "/api/getmoneysupply", description: "Circulating supply (TXC)." },
+      { method: "GET", path: "/api/getnetworkhashps", description: "Network hashrate (H/s)." },
+      { method: "GET", path: "/ext/getmoneysupply", description: "Circulating supply." },
+      { method: "GET", path: "/ext/getlasttxs/0/{min}/{count}", description: "Recent large movements ≥ min TXC." },
+      { method: "GET", path: "/ext/getnetworkpeers", description: "Known peers." },
+      { method: "GET", path: "/ext/getcurrentprice", description: "Current USD price." },
+    ],
+  },
+  {
     title: "Mempool & fees",
     description: "What's pending right now and what to pay.",
     endpoints: [
@@ -132,12 +160,13 @@ function ApiPage() {
         <h2 className="label-eyebrow">Notes</h2>
         <ul className="text-xs text-muted-foreground list-disc pl-5 space-y-1">
           <li>
-            Address indexing is not enabled on the current node, so{" "}
-            <span className="font-mono">/address/...</span> endpoints return 405.
-          </li>
-          <li>
             Hashrate series may take a few days to fill in on a freshly-started
             mempool node.
+          </li>
+          <li>
+            The same endpoints are also served on this domain (
+            <span className="font-mono">explorer2.texitcoin.org</span>) so you
+            can point at either host.
           </li>
           <li>
             Be a good citizen: cache responses where you can. Polling intervals

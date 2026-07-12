@@ -1,4 +1,9 @@
-const BASE = "https://api.mempool.texitcoin.org";
+// In the browser we hit the same-origin proxy at /api/v1/* (see
+// src/routes/api.$.ts) — the upstream mempool node emits duplicate CORS
+// headers on several endpoints which the browser rejects. On the server we
+// call the upstream directly.
+const BASE =
+  typeof window === "undefined" ? "https://api.mempool.texitcoin.org" : "";
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}${path}`);
