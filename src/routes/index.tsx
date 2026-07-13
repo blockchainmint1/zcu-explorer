@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { queryOptions, useSuspenseQuery, useQuery } from "@tanstack/react-query";
 import {
   api,
@@ -39,8 +40,8 @@ const diffQO = queryOptions({
   staleTime: 30_000,
 });
 const hashrateQO = queryOptions({
-  queryKey: ["hashrate", "history", "3m"],
-  queryFn: () => getHashrateHistory({ data: { period: "3m" } }),
+  queryKey: ["hashrate", "history", "7d"],
+  queryFn: () => getHashrateHistory({ data: { period: "7d" } }),
   refetchInterval: 5 * 60_000,
   staleTime: 2 * 60_000,
 });
@@ -210,7 +211,7 @@ function Charts() {
         />
       </ChartCard>
       <ChartCard
-        label="Network hashrate · 3 months"
+        label="Network hashrate · 7 days"
         value={hashLast ? formatHashrate(hashLast) : "—"}
         change={hashChange}
         up={hashUp}
@@ -403,8 +404,13 @@ function RetargetCard({ diff }: { diff: { progressPercent: number; difficultyCha
   const changeColor = diff.difficultyChange >= 0 ? "text-emerald-400" : "text-destructive";
   const changeSign = diff.difficultyChange >= 0 ? "+" : "";
   const eta = new Date(diff.estimatedRetargetDate * 1000);
-  const now = Date.now();
-  const msLeft = Math.max(0, eta.getTime() - now);
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const msLeft = now != null ? Math.max(0, eta.getTime() - now) : 0;
   const hours = Math.floor(msLeft / 3600000);
   const minutes = Math.floor((msLeft % 3600000) / 60000);
 
