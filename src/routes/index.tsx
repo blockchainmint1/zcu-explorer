@@ -40,8 +40,8 @@ const diffQO = queryOptions({
   staleTime: 30_000,
 });
 const hashrateQO = queryOptions({
-  queryKey: ["hashrate", "history", "3m"],
-  queryFn: () => getHashrateHistory({ data: { period: "3m" } }),
+  queryKey: ["hashrate", "history", "7d"],
+  queryFn: () => getHashrateHistory({ data: { period: "7d" } }),
   refetchInterval: 5 * 60_000,
   staleTime: 2 * 60_000,
 });
