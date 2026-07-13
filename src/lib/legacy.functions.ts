@@ -59,22 +59,31 @@ export const getMoneySupply = createServerFn({ method: "GET" }).handler(
 // Between two adjacent retargets the difficulty in effect is the *older*
 // entry's value, and avg_block_time is (t_new - t_old) / (h_new - h_old).
 type Adjustment = [time: number, height: number, difficulty: number, adjustment: number];
+type HashratePeriod = "7d" | "1m" | "3m" | "6m" | "1y" | "3y";
 export const getHashrateHistory = createServerFn({ method: "GET" })
-  .inputValidator((input: { period?: "1m" | "3m" | "6m" | "1y" | "3y" } | undefined) => ({
-    period: input?.period ?? "3m",
+  .inputValidator((input: { period?: HashratePeriod } | undefined) => ({
+    period: input?.period ?? "7d",
   }))
   .handler(async ({ data }): Promise<{
     hashrates: { timestamp: number; avgHashrate: number }[];
     currentHashrate: number;
   }> => {
+    // The mempool endpoint doesn't support a true 7d window; request a wider
+    // period and filter down to the last 7 days when needed.
+    const upstreamPeriod = data.period === "7d" ? "1m" : data.period;
     const res = await fetch(
-      `https://api.mempool.texitcoin.org/api/v1/mining/difficulty-adjustments/${data.period}`,
+      `https://api.mempool.texitcoin.org/api/v1/mining/difficulty-adjustments/${upstreamPeriod}`,
       { headers: { accept: "application/json" } },
     );
     if (!res.ok) return { hashrates: [], currentHashrate: 0 };
     const raw = (await res.json()) as Adjustment[];
     // Sort ascending by time so we can walk pairs chronologically.
-    const sorted = [...raw].sort((a, b) => a[0] - b[0]);
+    let sorted = [...raw].sort((a, b) => a[0] - b[0]);
+    if (data.period === "7d") {
+      const latest = sorted[sorted.length - 1]?.[0] ?? 0;
+      const cutoff = latest - 7 * 24 * 60 * 60;
+      sorted = sorted.filter(([t]) => t >= cutoff);
+    }
     const points: { timestamp: number; avgHashrate: number }[] = [];
     for (let i = 1; i < sorted.length; i++) {
       const [tPrev, hPrev, dPrev] = sorted[i - 1];
