@@ -404,8 +404,13 @@ function RetargetCard({ diff }: { diff: { progressPercent: number; difficultyCha
   const changeColor = diff.difficultyChange >= 0 ? "text-emerald-400" : "text-destructive";
   const changeSign = diff.difficultyChange >= 0 ? "+" : "";
   const eta = new Date(diff.estimatedRetargetDate * 1000);
-  const now = Date.now();
-  const msLeft = Math.max(0, eta.getTime() - now);
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const msLeft = now != null ? Math.max(0, eta.getTime() - now) : 0;
   const hours = Math.floor(msLeft / 3600000);
   const minutes = Math.floor((msLeft % 3600000) / 60000);
 
