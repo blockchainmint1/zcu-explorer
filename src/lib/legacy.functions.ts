@@ -46,6 +46,24 @@ export const getNetworkHashps = createServerFn({ method: "GET" }).handler(
 
 export const getMoneySupply = createServerFn({ method: "GET" }).handler(
   async () => {
+    // Prefer the mempool indexer's supply endpoint — it's a fast lookup and
+    // keeps this app pointed at api.mempool.texitcoin.org rather than
+    // depending on a direct RPC round trip for a value we read on every load.
+    try {
+      const res = await fetch(
+        "https://api.mempool.texitcoin.org/api/address/_supply",
+        { headers: { accept: "application/json" } },
+      );
+      if (res.ok) {
+        const j = (await res.json()) as { circulating?: number; circulating_sats?: number };
+        if (typeof j.circulating === "number" && j.circulating > 0) return j.circulating;
+        if (typeof j.circulating_sats === "number" && j.circulating_sats > 0) {
+          return j.circulating_sats / 1e8;
+        }
+      }
+    } catch {
+      // fall through to RPC
+    }
     const { rpcCalls } = await import("./txc-rpc.server");
     const info = await rpcCalls.gettxoutsetinfo().catch(() => null);
     return info?.total_amount ?? 0;
@@ -158,12 +176,19 @@ export const getRichlist = createServerFn({ method: "GET" })
     );
     if (!res.ok) return { entries: [], source: "none", supplySats: 0, indexedTip: 0 };
     const snap = (await res.json()) as UpstreamRichlist;
-    // Authoritative circulating supply from txcd RPC (UTXO set).
+    // Authoritative circulating supply straight from the mempool indexer.
     let supplyTxc = 0;
     try {
-      const { rpcCalls } = await import("./txc-rpc.server");
-      const info = await rpcCalls.gettxoutsetinfo();
-      supplyTxc = info.total_amount || 0;
+      const sres = await fetch(
+        "https://api.mempool.texitcoin.org/api/address/_supply",
+        { headers: { accept: "application/json" } },
+      );
+      if (sres.ok) {
+        const sj = (await sres.json()) as { circulating?: number; circulating_sats?: number };
+        supplyTxc =
+          sj.circulating ??
+          (sj.circulating_sats ? sj.circulating_sats / 1e8 : 0);
+      }
     } catch {
       supplyTxc = 0;
     }
