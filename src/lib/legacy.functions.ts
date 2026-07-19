@@ -176,12 +176,19 @@ export const getRichlist = createServerFn({ method: "GET" })
     );
     if (!res.ok) return { entries: [], source: "none", supplySats: 0, indexedTip: 0 };
     const snap = (await res.json()) as UpstreamRichlist;
-    // Authoritative circulating supply from txcd RPC (UTXO set).
+    // Authoritative circulating supply straight from the mempool indexer.
     let supplyTxc = 0;
     try {
-      const { rpcCalls } = await import("./txc-rpc.server");
-      const info = await rpcCalls.gettxoutsetinfo();
-      supplyTxc = info.total_amount || 0;
+      const sres = await fetch(
+        "https://api.mempool.texitcoin.org/api/address/_supply",
+        { headers: { accept: "application/json" } },
+      );
+      if (sres.ok) {
+        const sj = (await sres.json()) as { circulating?: number; circulating_sats?: number };
+        supplyTxc =
+          sj.circulating ??
+          (sj.circulating_sats ? sj.circulating_sats / 1e8 : 0);
+      }
     } catch {
       supplyTxc = 0;
     }
