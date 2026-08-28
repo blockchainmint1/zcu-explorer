@@ -51,12 +51,12 @@ function SiteHeader() {
   const router = useRouter();
   const isHome = router.state.location.pathname === "/";
   return <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-xl">
-    <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-4 px-4 py-2">
+    <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-2">
       <Link to="/" className="shrink-0"><Logo /></Link>
       {!isHome && <div className="mx-2 hidden max-w-md flex-1 lg:block"><SearchBar /></div>}
-      <nav className="ml-auto flex items-center gap-3 text-xs font-semibold uppercase text-muted-foreground">
-        {nav.map(([to, label]) => <Link key={to} to={to} className="hidden transition-colors hover:text-primary md:inline" activeProps={{ className: "text-primary" }}>{label}</Link>)}
-        <ThemeToggle />
+      <div className="ml-auto md:order-2"><ThemeToggle /></div>
+      <nav className="order-3 flex w-full items-center gap-4 overflow-x-auto border-t border-border py-2 text-[10px] font-semibold uppercase text-muted-foreground md:order-2 md:ml-auto md:w-auto md:border-0 md:py-0 md:text-xs">
+        {nav.map(([to, label]) => <Link key={to} to={to} className="shrink-0 transition-colors hover:text-primary" activeProps={{ className: "text-primary" }}>{label}</Link>)}
       </nav>
     </div>
   </header>;
