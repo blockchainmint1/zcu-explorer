@@ -4,7 +4,7 @@ import { HashLink } from "@/components/HashLink";
 import { StatTile } from "@/components/StatTile";
 import { api, averageBlockTime, formatDifficulty, minerName } from "@/lib/zcu-api";
 
-const blocksQO = queryOptions({ queryKey: ["zcu", "blocks"], queryFn: api.blocks, refetchInterval: 15_000 });
+export const blocksQO = queryOptions({ queryKey: ["zcu", "blocks"], queryFn: api.blocks, refetchInterval: 15_000 });
 export const Route = createFileRoute("/network")({ head: () => ({ meta: [
   { title: "ZCU Network — Miners & Chain Health" }, { name: "description", content: "Zero Chill Units chain cadence, difficulty, miners, and merge-mining signals." },
   { property: "og:title", content: "Zero Chill Units Network" }, { property: "og:description", content: "Live ZCU miner distribution and protocol health." },
