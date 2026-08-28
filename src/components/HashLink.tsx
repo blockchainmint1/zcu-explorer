@@ -1,41 +1,21 @@
 import { Link } from "@tanstack/react-router";
-import { Copy, Check } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { shortHash } from "@/lib/txc-api";
+import { shortHash } from "@/lib/zcu-api";
 
 type Kind = "block" | "tx" | "address";
 
-export function HashLink({
-  hash,
-  kind,
-  full = false,
-  head,
-  tail,
-  className = "",
-}: {
-  hash: string;
-  kind: Kind;
-  full?: boolean;
-  head?: number;
-  tail?: number;
-  className?: string;
-}) {
+export function HashLink({ hash, kind, full = false, head, tail, className = "" }: { hash: string; kind: Kind; full?: boolean; head?: number; tail?: number; className?: string }) {
   const label = full ? hash : shortHash(hash, head ?? 8, tail ?? 8);
-  const cls = `font-mono text-primary hover:underline break-all ${className}`;
+  const classes = `break-all font-mono text-primary hover:underline ${className}`;
   return (
-    <span className="inline-flex items-center gap-1.5 group">
+    <span className="group inline-flex min-w-0 items-center gap-1.5">
       {kind === "block" ? (
-        <Link to="/block/$hash" params={{ hash }} className={cls}>
-          {label}
-        </Link>
+        <Link to="/block/$hash" params={{ hash }} className={classes}>{label}</Link>
       ) : kind === "tx" ? (
-        <Link to="/tx/$txid" params={{ txid: hash }} className={cls}>
-          {label}
-        </Link>
+        <Link to="/tx/$txid" params={{ txid: hash }} className={classes}>{label}</Link>
       ) : (
-        <Link to="/address/$address" params={{ address: hash }} className={cls}>
-          {label}
-        </Link>
+        <Link to="/address/$address" params={{ address: hash }} className={classes}>{label}</Link>
       )}
       <CopyButton text={hash} />
     </span>
@@ -44,22 +24,18 @@ export function HashLink({
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
-  const handleCopy = async () => {
+  async function copy() {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      window.setTimeout(() => setCopied(false), 1500);
     } catch {
-      // ignore
+      setCopied(false);
     }
-  };
+  }
   return (
-    <button
-      onClick={handleCopy}
-      className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
-      title="Copy"
-    >
-      {copied ? <Check size={12} /> : <Copy size={12} />}
+    <button type="button" onClick={copy} className="text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 focus:opacity-100" title="Copy identifier" aria-label="Copy identifier">
+      {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
     </button>
   );
 }
