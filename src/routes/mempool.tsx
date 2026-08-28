@@ -4,7 +4,7 @@ import { HashLink } from "@/components/HashLink";
 import { StatTile } from "@/components/StatTile";
 import { api, formatZcu, transactionHash } from "@/lib/zcu-api";
 
-const mempoolQO = queryOptions({ queryKey: ["zcu", "mempool"], queryFn: api.mempool, refetchInterval: 8_000, retry: false });
+export const mempoolQO = queryOptions({ queryKey: ["zcu", "mempool"], queryFn: api.mempool, refetchInterval: 8_000, retry: false });
 export const Route = createFileRoute("/mempool")({ head: () => ({ meta: [
   { title: "ZCU Mempool — Pending Operations" }, { name: "description", content: "Live pending and queued Zero Chill Units transactions grouped by gas price." },
   { property: "og:title", content: "ZCU Mempool" }, { property: "og:description", content: "Observe pending ZCU operations and gas-price buckets." },
