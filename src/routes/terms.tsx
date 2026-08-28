@@ -1,76 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-
-export const Route = createFileRoute("/terms")({
-  head: () => ({
-    meta: [
-      { title: "Terms — TXC Explorer" },
-      {
-        name: "description",
-        content: "Terms of use for the TXC Explorer block explorer.",
-      },
-      { property: "og:title", content: "TXC Explorer — Terms" },
-      {
-        property: "og:description",
-        content: "Terms of use for the TXC Explorer.",
-      },
-    ],
-  }),
-  component: TermsPage,
-});
-
-function TermsPage() {
-  return (
-    <div className="mx-auto max-w-3xl px-4 py-12 space-y-6">
-      <div className="space-y-2">
-        <span className="label-eyebrow">Legal</span>
-        <h1 className="text-3xl font-semibold tracking-tight">Terms</h1>
-        <p className="text-xs text-muted-foreground">
-          Last updated: June 15, 2026
-        </p>
-      </div>
-
-      <div className="space-y-4 text-sm text-muted-foreground leading-relaxed">
-        <p>
-          TXC Explorer is provided as-is, for informational purposes. It surfaces
-          public, on-chain TEXITcoin data fetched from third-party APIs.
-        </p>
-
-        <h2 className="text-base font-semibold text-foreground pt-2">
-          Not financial advice
-        </h2>
-        <p>
-          Nothing on this site is investment, financial, legal, or tax advice.
-          Prices and supply numbers are pulled from public APIs and may be
-          delayed, wrong, or zero. Do your own research.
-        </p>
-
-        <h2 className="text-base font-semibold text-foreground pt-2">
-          No warranty
-        </h2>
-        <p>
-          The service is provided "as is" without warranty of any kind. We don't
-          guarantee uptime, accuracy, or that on-chain data shown here matches
-          what your wallet sees. Verify anything important against your own node.
-        </p>
-
-        <h2 className="text-base font-semibold text-foreground pt-2">
-          Acceptable use
-        </h2>
-        <p>
-          Don't hammer the API. If you need a lot of data, run your own mempool
-          node — the code is open. We reserve the right to rate-limit or block
-          abusive clients.
-        </p>
-
-        <h2 className="text-base font-semibold text-foreground pt-2">
-          Trademarks
-        </h2>
-        <p>
-          "TEXITcoin", "TXC", and the lone-star mark belong to their respective
-          owners. This explorer is community-built and unofficial unless stated
-          otherwise.
-        </p>
-      </div>
-    </div>
-  );
-}
+export const Route = createFileRoute("/terms")({ head: () => ({ meta: [
+  { title: "Terms — ZCU Explorer" }, { name: "description", content: "Terms of use for the Zero Chill Units explorer." },
+  { property: "og:title", content: "ZCU Explorer Terms" }, { property: "og:description", content: "Terms for using the Zero Chill Units explorer and API." },
+  { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+] }), component: TermsPage });
+function TermsPage() { return <div className="mx-auto max-w-3xl space-y-6 px-4 py-12"><header><span className="label-eyebrow">Legal protocol</span><h1 className="text-4xl font-extrabold uppercase italic">Terms</h1><p className="mt-1 font-mono text-[10px] uppercase text-muted-foreground">Updated August 28, 2026</p></header><div className="space-y-4 text-sm leading-relaxed text-muted-foreground"><p>ZCU Explorer is provided for informational purposes and displays public Zero Chill Units network data.</p><H>Not financial advice</H><p>Nothing shown here is investment, financial, legal, or tax advice. DEX prices and liquidity may be delayed, incomplete, volatile, or unavailable. Verify important information independently.</p><H>No warranty</H><p>The explorer is provided “as is” without guarantees of uptime, completeness, or accuracy. Your own node or wallet is the authority for protocol-critical decisions.</p><H>Acceptable use</H><p>Do not abuse, overload, scrape destructively, or attempt to disrupt the explorer or upstream services. High-volume consumers should cache responses and coordinate access.</p><H>Trademarks</H><p>Zero Chill™, Zero Chill Units, associated names, artwork, and marks belong to their respective owners. Third-party names remain the property of their owners.</p></div></div>; }
+function H({children}:{children:React.ReactNode}) { return <h2 className="pt-3 text-lg font-bold uppercase text-foreground">{children}</h2>; }

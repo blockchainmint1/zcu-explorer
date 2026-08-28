@@ -1,90 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-
-export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: "Privacy — TXC Explorer" },
-      {
-        name: "description",
-        content: "Privacy policy for the TXC Explorer block explorer.",
-      },
-      { property: "og:title", content: "TXC Explorer — Privacy" },
-      {
-        property: "og:description",
-        content: "We don't track you. Read how the TXC Explorer handles data.",
-      },
-    ],
-  }),
-  component: PrivacyPage,
-});
-
-function PrivacyPage() {
-  return (
-    <div className="mx-auto max-w-3xl px-4 py-12 space-y-6">
-      <div className="space-y-2">
-        <span className="label-eyebrow">Legal</span>
-        <h1 className="text-3xl font-semibold tracking-tight">Privacy</h1>
-        <p className="text-xs text-muted-foreground">
-          Last updated: June 15, 2026
-        </p>
-      </div>
-
-      <div className="prose-invert space-y-4 text-sm text-muted-foreground leading-relaxed">
-        <p>
-          TXC Explorer is a stateless front-end for the public TEXITcoin
-          mempool API. We don't run accounts, we don't run ads, and we don't
-          set tracking cookies.
-        </p>
-
-        <h2 className="text-base font-semibold text-foreground pt-2">
-          What we collect
-        </h2>
-        <p>
-          When you load this site, our hosting provider (Cloudflare) records
-          standard request logs: IP address, user-agent, and the URL you
-          requested. These logs are used to keep the site online and to
-          investigate abuse. We don't sell or share them.
-        </p>
-
-        <h2 className="text-base font-semibold text-foreground pt-2">
-          What we proxy
-        </h2>
-        <p>
-          Block, transaction, and mempool data are fetched from{" "}
-          <span className="font-mono">api.mempool.texitcoin.org</span>. Network
-          peer, hashrate, supply, and large-movement data are proxied through
-          this site from <span className="font-mono">explorer.texitcoin.org</span>.
-          USD market data is fetched from CoinGecko.
-        </p>
-        <p>
-          When you search for a block height, transaction id, or address, that
-          query is sent to those upstream APIs to fetch the answer. Don't
-          search for anything you wouldn't want logged by a public REST API.
-        </p>
-
-        <h2 className="text-base font-semibold text-foreground pt-2">
-          Cookies and storage
-        </h2>
-        <p>
-          None. No cookies, no local storage, no analytics scripts.
-        </p>
-
-        <h2 className="text-base font-semibold text-foreground pt-2">
-          Questions
-        </h2>
-        <p>
-          For anything else, reach out via{" "}
-          <a
-            href="https://texitcoin.org"
-            className="text-primary hover:underline"
-            target="_blank"
-            rel="noreferrer"
-          >
-            texitcoin.org
-          </a>
-          .
-        </p>
-      </div>
-    </div>
-  );
-}
+export const Route = createFileRoute("/privacy")({ head: () => ({ meta: [
+  { title: "Privacy — ZCU Explorer" }, { name: "description", content: "How the Zero Chill Units explorer handles searches and public protocol data." },
+  { property: "og:title", content: "ZCU Explorer Privacy" }, { property: "og:description", content: "Privacy details for the Zero Chill Units explorer." },
+  { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+] }), component: PrivacyPage });
+function PrivacyPage() { return <Legal title="Privacy"><p>ZCU Explorer presents public Zero Chill Units protocol data without user accounts, advertising profiles, or sale of personal information.</p><H>Infrastructure logs</H><p>Hosting and security providers may retain ordinary request metadata such as IP address, browser type, timestamp, and requested URL to operate the service and prevent abuse.</p><H>Protocol queries</H><p>Block, transaction, account, and mempool requests are sent to <span className="font-mono">mempool.zerochill.com</span>. Searches are public-chain identifiers and may appear in infrastructure logs.</p><H>Local preferences</H><p>The light or dark appearance preference is stored locally in your browser. It is not used to identify you.</p><H>Market data</H><p>When enabled, market information will be fetched from a disclosed decentralized exchange data source. No centralized market aggregator is used.</p></Legal>; }
+function Legal({title,children}:{title:string;children:React.ReactNode}) { return <div className="mx-auto max-w-3xl space-y-6 px-4 py-12"><header><span className="label-eyebrow">Legal protocol</span><h1 className="text-4xl font-extrabold uppercase italic">{title}</h1><p className="mt-1 font-mono text-[10px] uppercase text-muted-foreground">Updated August 28, 2026</p></header><div className="space-y-4 text-sm leading-relaxed text-muted-foreground">{children}</div></div>; }
+function H({children}:{children:React.ReactNode}) { return <h2 className="pt-3 text-lg font-bold uppercase text-foreground">{children}</h2>; }

@@ -1,263 +1,78 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  Outlet,
-  Link,
-  createRootRouteWithContext,
-  useRouter,
-  HeadContent,
-  Scripts,
-} from "@tanstack/react-router";
-
+import { HeadContent, Link, Outlet, Scripts, createRootRouteWithContext, useRouter } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
 import { Logo } from "@/components/Logo";
 import { SearchBar } from "@/components/SearchBar";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
-const themeScript = `!function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.classList.add("dark")}else{document.documentElement.classList.remove("dark")}}catch(e){}}();`;
-
-function NotFoundComponent() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
-  console.error(error);
-  const router = useRouter();
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
-    </div>
-  );
-}
+const themeScript = `!function(){try{var t=localStorage.getItem("theme");if(t==="light"){document.documentElement.classList.remove("dark")}else{document.documentElement.classList.add("dark")}}catch(e){document.documentElement.classList.add("dark")}}();`;
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "TXC Explorer — TEXITcoin Block Explorer" },
-      {
-        name: "description",
-        content:
-          "Browse blocks, transactions, and addresses on the TEXITcoin (TXC) network.",
-      },
-      { name: "author", content: "TXC Explorer" },
-      { property: "og:title", content: "TXC Explorer — TEXITcoin Block Explorer" },
-      {
-        property: "og:description",
-        content:
-          "Browse blocks, transactions, and addresses on the TEXITcoin (TXC) network.",
-      },
+      { title: "ZCU Explorer — Zero Chill Units" },
+      { name: "description", content: "Observe Zero Chill Units blocks, transactions, accounts, gas, miners, and protocol activity in real time." },
+      { property: "og:title", content: "ZCU Explorer — Zero Chill Units" },
+      { property: "og:description", content: "Real-time protocol observation for the Zero Chill Units network." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "TXC Explorer — TEXITcoin Block Explorer" },
-      { name: "description", content: "TEXITcoin Explorer allows users to view and analyze TEXITcoin blockchain data." },
-      { property: "og:description", content: "TEXITcoin Explorer allows users to view and analyze TEXITcoin blockchain data." },
-      { name: "twitter:description", content: "TEXITcoin Explorer allows users to view and analyze TEXITcoin blockchain data." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/f5cdd10e-2bdf-4ed6-acac-aa956f8892b6/id-preview-7ddd7515--97d01727-97c2-46ad-bb3c-6b20ff557eeb.lovable.app-1781434145103.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/f5cdd10e-2bdf-4ed6-acac-aa956f8892b6/id-preview-7ddd7515--97d01727-97c2-46ad-bb3c-6b20ff557eeb.lovable.app-1781434145103.png" },
     ],
     links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      { rel: "stylesheet", href: appCss },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" },
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
     ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
-  notFoundComponent: NotFoundComponent,
-  errorComponent: ErrorComponent,
+  notFoundComponent: NotFound,
+  errorComponent: AppError,
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-        <script
-          suppressHydrationWarning
-          dangerouslySetInnerHTML={{ __html: themeScript }}
-        />
-      </head>
-      <body>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  );
+  return <html lang="en" className="dark"><head><HeadContent /><script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeScript }} /></head><body>{children}<Scripts /></body></html>;
 }
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-
-  return (
-    <QueryClientProvider client={queryClient}>
-      <div className="min-h-screen flex flex-col bg-background text-foreground">
-        <SiteHeader />
-        <main className="flex-1">
-          {/* Required: nested routes render here. */}
-          <Outlet />
-        </main>
-        <SiteFooter />
-      </div>
-    </QueryClientProvider>
-  );
+  return <QueryClientProvider client={queryClient}><div className="flex min-h-screen flex-col bg-background/95 text-foreground"><SiteHeader /><main className="flex-1"><Outlet /></main><SiteFooter /></div></QueryClientProvider>;
 }
+
+const nav = [
+  ["/mempool", "Mempool"], ["/movement", "Movement"], ["/network", "Network"],
+  ["/richlist", "Richlist"], ["/markets", "Markets"], ["/api", "API"],
+] as const;
 
 function SiteHeader() {
   const router = useRouter();
   const isHome = router.state.location.pathname === "/";
-  return (
-    <header className="border-b border-border bg-card/60 backdrop-blur sticky top-0 z-30">
-      <div className="mx-auto max-w-6xl px-4 h-14 flex items-center gap-4">
-        <Link to="/" className="flex items-center gap-3 shrink-0">
-          <Logo />
-          <span className="hidden sm:inline text-[10px] tracking-[0.18em] uppercase text-muted-foreground border-l border-border pl-3">
-            Block Explorer
-          </span>
-        </Link>
-        {!isHome && (
-          <div className="flex-1 max-w-md ml-2 hidden md:block">
-            <SearchBar />
-          </div>
-        )}
-        <nav className="ml-auto flex items-center gap-4 text-sm text-muted-foreground">
-          {[
-            { to: "/mempool" as const, label: "Mempool" },
-            { to: "/movement" as const, label: "Movement" },
-            { to: "/network" as const, label: "Network" },
-            { to: "/richlist" as const, label: "Richlist" },
-            { to: "/markets" as const, label: "Markets" },
-            { to: "/api" as const, label: "API" },
-          ].map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              className="hover:text-foreground transition-colors hidden sm:inline"
-              activeProps={{ className: "text-foreground" }}
-            >
-              {l.label}
-            </Link>
-          ))}
-          <ThemeToggle />
-        </nav>
-      </div>
-    </header>
-  );
+  return <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-xl">
+    <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-2">
+      <Link to="/" className="shrink-0"><Logo /></Link>
+      {!isHome && <div className="mx-2 hidden max-w-md flex-1 lg:block"><SearchBar /></div>}
+      <div className="ml-auto md:order-2"><ThemeToggle /></div>
+      <nav className="order-3 flex w-full items-center gap-4 overflow-x-auto border-t border-border py-2 text-[10px] font-semibold uppercase text-muted-foreground md:order-2 md:ml-auto md:w-auto md:border-0 md:py-0 md:text-xs">
+        {nav.map(([to, label]) => <Link key={to} to={to} className="shrink-0 transition-colors hover:text-primary" activeProps={{ className: "text-primary" }}>{label}</Link>)}
+      </nav>
+    </div>
+  </header>;
 }
 
 function SiteFooter() {
-  return (
-    <footer className="border-t border-border mt-16">
-      <div className="mx-auto max-w-6xl px-4 py-8 grid gap-6 sm:grid-cols-4 text-xs text-muted-foreground">
-        <div className="sm:col-span-2 space-y-2">
-          <div className="flex items-center gap-3">
-            <Logo />
-          </div>
-          <p className="max-w-sm">
-            Part of the{" "}
-            <a
-              href="https://honest.money"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground hover:text-primary"
-            >
-              honest.money
-            </a>{" "}
-            ecosystem. Honest money, mined in Texas. 3-minute blocks. Sub-cent fees.
-          </p>
-          <p>
-            Data from{" "}
-            <a
-              href="https://api.mempool.texitcoin.org"
-              target="_blank"
-              rel="noreferrer"
-              className="text-foreground hover:text-primary font-mono"
-            >
-              api.mempool.texitcoin.org
-            </a>
-          </p>
-        </div>
-        <div className="space-y-2">
-          <div className="label-eyebrow">Explore</div>
-          <ul className="space-y-1.5">
-            <li><Link to="/mempool" className="hover:text-foreground">Mempool</Link></li>
-            <li><Link to="/movement" className="hover:text-foreground">Movement</Link></li>
-            <li><Link to="/network" className="hover:text-foreground">Network peers</Link></li>
-            <li><Link to="/richlist" className="hover:text-foreground">Richlist</Link></li>
-            <li><Link to="/markets" className="hover:text-foreground">Markets</Link></li>
-            <li><Link to="/api" className="hover:text-foreground">API</Link></li>
-          </ul>
-        </div>
-        <div className="space-y-2">
-          <div className="label-eyebrow">More</div>
-          <ul className="space-y-1.5">
-            <li>
-              <a href="https://texitcoin.org" target="_blank" rel="noreferrer" className="hover:text-foreground">
-                texitcoin.org
-              </a>
-            </li>
-            <li>
-              <a href="https://texitcoin.org/build" target="_blank" rel="noreferrer" className="hover:text-foreground">
-                Build on TXC
-              </a>
-            </li>
-            <li><Link to="/claim" className="hover:text-foreground">Claim Address</Link></li>
-            <li><Link to="/privacy" className="hover:text-foreground">Privacy</Link></li>
-            <li><Link to="/terms" className="hover:text-foreground">Terms</Link></li>
-          </ul>
-        </div>
-      </div>
-      <div className="border-t border-border">
-        <div className="mx-auto max-w-6xl px-4 py-3 text-[11px] text-muted-foreground/70 font-mono flex flex-wrap justify-between gap-2">
-          <span>© 2026 TXC Explorer · unofficial, community-built</span>
-          <span>Mined in Texas 🤠</span>
-        </div>
-      </div>
-    </footer>
-  );
+  return <footer className="mt-16 border-t border-border bg-card/60">
+    <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-4">
+      <div className="space-y-3 sm:col-span-2"><Logo /><p className="max-w-md text-sm text-muted-foreground">Real-time protocol observation for Zero Chill Units. Built for players, builders, miners, and the relentlessly curious.</p><p className="text-xs text-muted-foreground">Part of the <a href="https://honest.money" target="_blank" rel="noreferrer" className="text-primary hover:underline">honest.money ecosystem</a>.</p><p className="font-mono text-xs text-muted-foreground">Data from <a href="https://mempool.zerochill.com" target="_blank" rel="noreferrer" className="text-primary hover:underline">mempool.zerochill.com</a></p></div>
+      <FooterGroup title="Explore" links={[["/mempool","Mempool"],["/movement","Movement"],["/network","Network"],["/richlist","Richlist"],["/markets","Markets"],["/api","API"]]} />
+      <div className="space-y-3"><div className="label-eyebrow">More</div><ul className="space-y-2 text-sm text-muted-foreground"><li><a href="https://zerochill.com" target="_blank" rel="noreferrer" className="hover:text-primary">zerochill.com</a></li><li><Link to="/claim" className="hover:text-primary">Address directory</Link></li><li><Link to="/privacy" className="hover:text-primary">Privacy</Link></li><li><Link to="/terms" className="hover:text-primary">Terms</Link></li><li><a href="https://honest.money/manifesto" target="_blank" rel="noreferrer" className="hover:text-primary">Manifesto</a></li></ul></div>
+    </div>
+    <div className="border-t border-border"><div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 py-3 font-mono text-[10px] uppercase text-muted-foreground"><span>© 2026 Zero Chill Units Explorer</span><span className="text-primary">Protocol feed online</span></div></div>
+  </footer>;
 }
+
+function FooterGroup({ title, links }: { title: string; links: [string, string][] }) { return <div className="space-y-3"><div className="label-eyebrow">{title}</div><ul className="space-y-2 text-sm text-muted-foreground">{links.map(([to,label]) => <li key={to}><Link to={to} className="hover:text-primary">{label}</Link></li>)}</ul></div>; }
+function NotFound() { return <div className="mx-auto max-w-xl px-4 py-24 text-center"><div className="font-mono text-xs text-primary">ERR // 404</div><h1 className="mt-3 text-5xl font-extrabold uppercase italic">Unit not found</h1><p className="mt-3 text-muted-foreground">That protocol coordinate does not exist.</p><Link to="/" className="mt-6 inline-flex border border-primary px-4 py-2 text-sm text-primary hover:bg-primary hover:text-primary-foreground">Return to explorer</Link></div>; }
+function AppError({ error, reset }: { error: Error; reset: () => void }) { return <div className="mx-auto max-w-xl px-4 py-24 text-center"><div className="font-mono text-xs text-destructive">FEED INTERRUPTED</div><h1 className="mt-3 text-4xl font-extrabold uppercase italic">Protocol data unavailable</h1><p className="mt-3 text-sm text-muted-foreground">{error.message}</p><button type="button" onClick={reset} className="mt-6 border border-primary px-4 py-2 text-sm text-primary hover:bg-primary hover:text-primary-foreground">Retry feed</button></div>; }
