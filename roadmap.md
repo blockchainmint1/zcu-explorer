@@ -1,0 +1,12 @@
+# Explorer audit fixes
+
+- [x] Check the same real-data, missing-data, and safe-lookup rules across every page, search, and compatibility path; record what was read or run.
+- [x] Verify and adapt richlist, block transactions, account pagination, and transaction details to live API responses.
+- [x] Preserve page layout and return not-found responses for invalid or missing lookups.
+- [x] Correct cadence units, miner tags, theme hydration, and unsupported feed displays.
+- [x] Restrict proxies to validated read endpoints; handle compatibility and QR failures safely.
+- [x] Centralize API configuration and queries; refresh API, privacy, and README documentation.
+- [x] Add response security headers and remove verified unused code/dependencies; review dependency advisories.
+- [x] Format source, resolve lint findings, add regression tests and lint CI, verify real-data desktop/mobile flows.
+
+Verification and deliberately retained limitations are recorded in `docs/audit-resolution.md`.

@@ -1,27 +1,11 @@
-const UPSTREAM = "https://mempool.zerochill.com";
-const BASE = typeof window === "undefined" ? UPSTREAM : "";
-
-export class ApiUnavailableError extends Error {
-  constructor(message: string, public status = 503) {
-    super(message);
-    this.name = "ApiUnavailableError";
-  }
-}
+import { queryOptions } from "@tanstack/react-query";
+import { ZCU_UPSTREAM, ZCU_ADDRESS, ZCU_BLOCK_ID, ZCU_HASH, parsePage } from "./zcu-config";
+import { ApiUnavailableError, requestJson } from "./zcu-http";
+export { ApiUnavailableError } from "./zcu-http";
+const BASE = typeof window === "undefined" ? ZCU_UPSTREAM : "";
 
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, { headers: { accept: "application/json" } });
-  const contentType = res.headers.get("content-type") ?? "";
-  if (!contentType.includes("application/json")) {
-    throw new ApiUnavailableError("This ZCU data feed is not available yet.", 501);
-  }
-  const body = await res.json();
-  if (!res.ok) {
-    const message = typeof body === "object" && body && "error" in body
-      ? String((body as { error: unknown }).error)
-      : `${res.status} ${res.statusText}`;
-    throw new ApiUnavailableError(message, res.status);
-  }
-  return body as T;
+  return requestJson<T>(`${BASE}${path}`);
 }
 
 export interface ZcuBlock {
@@ -41,6 +25,7 @@ export interface ZcuBlock {
   extraData: string;
   stateRoot: string;
   transactions?: string[] | ZcuTransaction[];
+  feesWei?: string;
 }
 
 export interface ZcuTransaction {
@@ -55,13 +40,20 @@ export interface ZcuTransaction {
   gas?: string | number;
   gasLimit?: string | number;
   gasUsed?: string | number;
-  gasPrice?: string;
-  maxFeePerGas?: string;
-  maxPriorityFeePerGas?: string;
+  gasPrice?: string | null;
+  maxFeePerGas?: string | null;
+  maxPriorityFeePerGas?: string | null;
   nonce?: number | string;
   input?: string;
-  status?: boolean | number | string;
+  status?: boolean | number | string | null;
   timestamp?: number;
+  feeWei?: string;
+  fee?: string;
+  txIndex?: number;
+  transactionIndex?: number;
+  contractAddress?: string | null;
+  direction?: string;
+  logs?: { address: string; topics: string[]; data: string; logIndex?: number }[];
 }
 
 export interface ZcuAddress {
@@ -94,6 +86,9 @@ export interface ZcuRichlistEntry {
   percentage?: number;
   percent?: number;
   isContract?: boolean;
+  shareBps?: number;
+  txCount?: number;
+  firstSeenBlock?: number;
 }
 
 export interface ZcuRichlist {
@@ -101,17 +96,155 @@ export interface ZcuRichlist {
   totalSupply?: string;
   indexedAt?: number;
   indexedBlock?: number;
+  indexedSupply?: string;
+}
+
+interface RichlistResponse {
+  holders?: ZcuRichlistEntry[];
+  entries?: ZcuRichlistEntry[];
+  indexedSupply?: string;
+  totalSupply?: string;
+}
+
+export function normalizeRichlist(raw: RichlistResponse | ZcuRichlistEntry[]): ZcuRichlist {
+  const entries = Array.isArray(raw) ? raw : (raw.holders ?? raw.entries);
+  if (!Array.isArray(entries))
+    throw new ApiUnavailableError("The richlist response is invalid.", 502);
+  return {
+    ...(Array.isArray(raw) ? {} : raw),
+    entries: entries.slice(0, 500).map((entry) => ({
+      ...entry,
+      percentage:
+        entry.shareBps != null ? entry.shareBps / 100 : (entry.percentage ?? entry.percent),
+    })),
+  };
+}
+
+export interface BlockDetails {
+  block: ZcuBlock;
+  transactions: ZcuTransaction[];
+  transactionsAvailable: boolean;
+}
+
+export function normalizeBlockTransactions(raw: {
+  txs?: ZcuTransaction[];
+  transactions?: ZcuTransaction[];
+}): ZcuTransaction[] {
+  const transactions = raw.txs ?? raw.transactions;
+  if (!Array.isArray(transactions))
+    throw new ApiUnavailableError("The block transaction response is invalid.", 502);
+  return transactions;
+}
+
+function validateId(value: string, pattern: RegExp): string {
+  if (!pattern.test(value)) throw new ApiUnavailableError("Invalid ZCU identifier.", 400);
+  return value;
 }
 
 export const api = {
   blocks: () => get<ZcuBlock[]>("/api/v1/blocks"),
-  block: (hashOrNumber: string | number) => get<ZcuBlock>(`/api/v1/block/${hashOrNumber}`),
-  tx: (hash: string) => get<ZcuTransaction>(`/api/v1/tx/${hash}`),
-  address: (address: string) => get<ZcuAddress>(`/api/v1/address/${address}`),
+  block: (hashOrNumber: string | number) =>
+    get<ZcuBlock>(`/api/v1/block/${validateId(String(hashOrNumber), ZCU_BLOCK_ID)}`),
+  blockDetails: async (id: string): Promise<BlockDetails> => {
+    const block = await api.block(id);
+    try {
+      const raw = await get<{
+        block: ZcuBlock;
+        txs?: ZcuTransaction[];
+        transactions?: ZcuTransaction[];
+      }>(`/api/v1/block/${id}/txs`);
+      return {
+        block: { ...block, feesWei: raw.block?.feesWei },
+        transactions: normalizeBlockTransactions(raw),
+        transactionsAvailable: true,
+      };
+    } catch {
+      return { block, transactions: [], transactionsAvailable: false };
+    }
+  },
+  tx: (hash: string) => get<ZcuTransaction>(`/api/v1/tx/${validateId(hash, ZCU_HASH)}`),
+  address: (address: string, page = 1) =>
+    get<ZcuAddress>(`/api/v1/address/${validateId(address, ZCU_ADDRESS)}?page=${parsePage(page)}`),
   mempool: () => get<ZcuMempool>("/api/v1/mempool"),
-  richlist: () => get<ZcuRichlist | ZcuRichlistEntry[]>("/api/v1/richlist"),
+  richlist: async () =>
+    normalizeRichlist(await get<RichlistResponse>("/api/v1/richlist?limit=500")),
 };
 
+export const blocksQO = queryOptions({
+  queryKey: ["zcu", "blocks"],
+  queryFn: api.blocks,
+  refetchInterval: 15_000,
+  staleTime: 5_000,
+  retry: false,
+});
+export const mempoolQO = queryOptions({
+  queryKey: ["zcu", "mempool"],
+  queryFn: api.mempool,
+  refetchInterval: 10_000,
+  staleTime: 5_000,
+  retry: false,
+});
+export const richlistQO = queryOptions({
+  queryKey: ["zcu", "richlist"],
+  queryFn: api.richlist,
+  refetchInterval: 300_000,
+  staleTime: 30_000,
+  retry: false,
+});
+export const blockQO = (id: string) =>
+  queryOptions({
+    queryKey: ["zcu", "block-details", id],
+    queryFn: () => api.blockDetails(id),
+    retry: false,
+  });
+export const txQO = (hash: string) =>
+  queryOptions({ queryKey: ["zcu", "tx", hash], queryFn: () => api.tx(hash), retry: false });
+export const addressQO = (address: string, page = 1) =>
+  queryOptions({
+    queryKey: ["zcu", "address", address, page],
+    queryFn: () => api.address(address, page),
+    retry: false,
+  });
+
+export function transactionStatus(tx: ZcuTransaction): string {
+  if (tx.status === true || tx.status === 1 || tx.status === "1" || tx.status === "0x1")
+    return "Success";
+  if (tx.status === false || tx.status === 0 || tx.status === "0" || tx.status === "0x0")
+    return "Failed";
+  return tx.blockNumber == null ? "Pending" : "Included · status unavailable";
+}
+
+export function richlistDistribution(
+  data: ZcuRichlist,
+): { top100: number; next400: number; rest: number } | null {
+  try {
+    const supply = BigInt(data.indexedSupply ?? data.totalSupply ?? "");
+    if (supply <= 0n) return null;
+    const sum = (entries: ZcuRichlistEntry[]) =>
+      entries.reduce((total, entry) => total + BigInt(entry.balance), 0n);
+    const top = sum(data.entries.slice(0, 100));
+    const next = sum(data.entries.slice(100, 500));
+    if (top < 0n || next < 0n || top + next > supply) return null;
+    const percent = (value: bigint) => Number((value * 100_000_000n) / supply) / 1_000_000;
+    return { top100: percent(top), next400: percent(next), rest: percent(supply - top - next) };
+  } catch {
+    return null;
+  }
+}
+
+export function exactZcuAmount(value: string): string {
+  if (!/^\d+$/.test(value)) throw new ApiUnavailableError("Invalid ZCU balance received.", 502);
+  const wei = BigInt(value);
+  const fraction = (wei % 1_000_000_000_000_000_000n)
+    .toString()
+    .padStart(18, "0")
+    .replace(/0+$/, "");
+  return `${wei / 1_000_000_000_000_000_000n}${fraction ? `.${fraction}` : ""}`;
+}
+
+export function formatDuration(seconds: number): string {
+  return seconds < 60 ? `${seconds.toFixed(1)} sec` : `${(seconds / 60).toFixed(2)} min`;
+}
 export function transactionHash(tx: ZcuTransaction): string {
   return tx.hash ?? tx.txHash ?? tx.transactionHash ?? "";
 }
@@ -121,10 +254,15 @@ export function blockTransactions(block: ZcuBlock): ZcuTransaction[] {
 }
 
 export function blockTransactionHashes(block: ZcuBlock): string[] {
-  return (block.transactions ?? []).map((tx) => typeof tx === "string" ? tx : transactionHash(tx)).filter(Boolean);
+  return (block.transactions ?? [])
+    .map((tx) => (typeof tx === "string" ? tx : transactionHash(tx)))
+    .filter(Boolean);
 }
 
-export function formatZcu(value: string | bigint | number | null | undefined, maximumFractionDigits = 6): string {
+export function formatZcu(
+  value: string | bigint | number | null | undefined,
+  maximumFractionDigits = 6,
+): string {
   if (value == null || value === "") return "—";
   try {
     const wei = typeof value === "bigint" ? value : BigInt(String(value));
@@ -145,7 +283,9 @@ export function formatZcu(value: string | bigint | number | null | undefined, ma
 export function formatGwei(value: string | number | null | undefined): string {
   if (value == null || value === "") return "—";
   const numeric = Number(value) / 1e9;
-  return Number.isFinite(numeric) ? `${numeric.toLocaleString(undefined, { maximumFractionDigits: 4 })} Gwei` : "—";
+  return Number.isFinite(numeric)
+    ? `${numeric.toLocaleString(undefined, { maximumFractionDigits: 9 })} Gwei`
+    : "—";
 }
 
 export function formatBytes(value: number): string {
@@ -157,7 +297,9 @@ export function formatBytes(value: number): string {
 export function formatDifficulty(value: string | number): string {
   const number = Number(value);
   if (!Number.isFinite(number)) return "—";
-  return new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 2 }).format(number);
+  return new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 2 }).format(
+    number,
+  );
 }
 
 export function formatGasPercent(used: number, limit: number): string {
@@ -189,7 +331,7 @@ export function minerName(extraData: string): string | null {
   try {
     const bytes = extraData.slice(2).match(/.{2}/g) ?? [];
     const ascii = bytes.map((hex) => String.fromCharCode(parseInt(hex, 16))).join("");
-    const match = ascii.match(/[A-Za-z0-9][A-Za-z0-9._-]{2,24}\.(?:com|xyz|net|org)/i);
+    const match = ascii.match(/[A-Za-z0-9][A-Za-z0-9._-]{2,24}\.[A-Za-z]{2,6}(?![A-Za-z])/i);
     return match?.[0] ?? null;
   } catch {
     return null;

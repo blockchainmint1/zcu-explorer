@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
 import { Sun, Moon } from "lucide-react";
 
 export function ThemeToggle() {
@@ -11,9 +12,7 @@ export function ThemeToggle() {
   }, []);
 
   if (!mounted) {
-    return (
-      <div className="w-8 h-8 rounded-md border border-border bg-background animate-pulse" />
-    );
+    return <div className="w-8 h-8 rounded-md border border-border bg-background animate-pulse" />;
   }
 
   const toggle = () => {
@@ -21,15 +20,20 @@ export function ThemeToggle() {
     setIsDark(next);
     if (next) {
       document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
     } else {
       document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
+    }
+    try {
+      localStorage.setItem("theme", next ? "dark" : "light");
+    } catch {
+      /* The current-page preference still works when storage is blocked. */
     }
   };
 
   return (
-    <button
+    <Button
+      variant="outline"
+      size="icon"
       onClick={toggle}
       className="inline-flex items-center justify-center rounded-md w-8 h-8 border border-border bg-background hover:bg-accent transition-colors shrink-0"
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
@@ -40,6 +44,6 @@ export function ThemeToggle() {
       ) : (
         <Sun className="w-4 h-4 text-foreground" />
       )}
-    </button>
+    </Button>
   );
 }

@@ -12,19 +12,19 @@ Explore blocks, transactions, accounts, gas usage, and recent mining activity th
 
 The interface uses real backend data. Availability depends on the upstream API and indexer; an unavailable feed is not a zero balance, zero price, or empty network.
 
-| Area | What is included | Availability notes |
-| --- | --- | --- |
-| Search | Block numbers, `0x` block/transaction hashes, and account addresses | Resolves against the ZCU backend |
-| Blocks | Latest blocks and individual block details | Miner, timestamps, gas, difficulty, roots, and transactions where exposed |
-| Transactions | Transaction details and block status | Fields depend on the transaction feed |
-| Accounts | Balance, nonce, account/contract classification, code size, and QR codes | Transaction history depends on indexing support |
-| Mempool | Pending/queued activity and gas-price buckets | Shows an availability state when the feed is unavailable |
-| Network | Recent block cadence, gas usage, difficulty, and miner distribution | Miner statistics describe sampled blocks, not the full peer network; no fabricated node map |
-| Richlist | Top-500 address view, pagination in groups of 100, and supply distribution | Requires the richlist indexer; distribution requires authoritative supply data |
-| Markets | Dedicated DEX-market page | Not connected yet; a DEX endpoint and ZCU pair/pool identifier are required |
-| Movement | Dedicated large-transfer page | Not active yet; requires indexed transfer history |
-| Address directory | Curated label directory and account lookup | Currently has no labels; automated ownership verification is not connected |
-| API | ZCU endpoint documentation and selected compatibility routes | Legacy URLs do not imply legacy response formats or full method support |
+| Area              | What is included                                                           | Availability notes                                                                                      |
+| ----------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Search            | Block numbers, `0x` block/transaction hashes, and account addresses        | Resolves against the ZCU backend                                                                        |
+| Blocks            | Latest blocks and individual block details                                 | Miner, timestamps, gas, difficulty, roots, and transactions where exposed                               |
+| Transactions      | Transaction details and block status                                       | Fields depend on the transaction feed                                                                   |
+| Accounts          | Balance, nonce, account/contract classification, code size, and QR codes   | Transaction history depends on indexing support                                                         |
+| Mempool           | Pending/queued activity and gas-price buckets                              | Shows an availability state when the feed is unavailable                                                |
+| Network           | Recent block cadence, gas usage, difficulty, and miner distribution        | Miner statistics describe sampled blocks, not the full peer network; no fabricated node map             |
+| Richlist          | Top-500 address view, pagination in groups of 100, and supply distribution | Requires the richlist indexer; distribution requires authoritative supply data                          |
+| Markets           | Dedicated DEX-market page                                                  | Not connected yet; a DEX endpoint and ZCU pair/pool identifier are required                             |
+| Movement          | Dedicated large-transfer page                                              | Not active yet; individual account history is live, but complete chain-wide monitoring is not connected |
+| Address directory | Curated label directory and account lookup                                 | Currently has no labels; automated ownership verification is not connected                              |
+| API               | ZCU endpoint documentation and selected compatibility routes               | Legacy URLs do not imply legacy response formats or full method support                                 |
 
 ## Getting started
 
@@ -47,39 +47,39 @@ Open the local address printed by Vite. The committed `bun.lock` is the dependen
 
 The current explorer reads public ZCU endpoints. **No API key, RPC credentials, wallet connection, or database setup is required for those reads.**
 
-The upstream host is configured in `src/lib/zcu-api.ts` and the API route handlers. If adapting the explorer to another deployment, update both the data client and proxy handlers together. There is currently no environment-variable override for the upstream URL.
+The upstream host and request validators are centralized in `src/lib/zcu-config.ts`. Shared query options and normalized models live in `src/lib/zcu-api.ts`. There is currently no environment-variable override for the upstream URL.
 
 Private credentials must remain outside the repository. Any future `VITE_*` environment variable is public browser configuration—not a place for secrets. Never commit wallet private keys, seed phrases, API tokens, or local credential files.
 
 ### Available commands
 
-| Command | Purpose |
-| --- | --- |
-| `bun run dev` | Start the development server |
-| `bun run build` | Create a production build |
-| `bun run build:dev` | Build using development mode |
-| `bun run preview` | Preview the built application locally |
-| `bun run lint` | Run ESLint |
-| `bun run format` | Format project files with Prettier; modifies files |
+| Command             | Purpose                                            |
+| ------------------- | -------------------------------------------------- |
+| `bun run dev`       | Start the development server                       |
+| `bun run build`     | Create a production build                          |
+| `bun run build:dev` | Build using development mode                       |
+| `bun run preview`   | Preview the built application locally              |
+| `bun run lint`      | Run ESLint                                         |
+| `bun run format`    | Format project files with Prettier; modifies files |
 
 ## Routes
 
-| URL | Page |
-| --- | --- |
-| `/` | Overview and latest blocks |
-| `/block/:hash` | Block details; accepts a hash or block number |
-| `/tx/:txid` | Transaction details |
-| `/address/:address` | Account details |
-| `/mempool` | Pending activity |
-| `/network` | Network observations |
-| `/richlist` | Address rankings and distribution |
-| `/movement` | Large-transfer availability |
-| `/markets` | DEX-market connection status |
-| `/claim` | Address directory and ownership-claim information |
-| `/api` | API documentation |
-| `/info` | Redirect to `/api` |
-| `/privacy` | Privacy policy |
-| `/terms` | Terms of use |
+| URL                 | Page                                              |
+| ------------------- | ------------------------------------------------- |
+| `/`                 | Overview and latest blocks                        |
+| `/block/:hash`      | Block details; accepts a hash or block number     |
+| `/tx/:txid`         | Transaction details                               |
+| `/address/:address` | Account details                                   |
+| `/mempool`          | Pending activity                                  |
+| `/network`          | Network observations                              |
+| `/richlist`         | Address rankings and distribution                 |
+| `/movement`         | Large-transfer availability                       |
+| `/markets`          | DEX-market connection status                      |
+| `/claim`            | Address directory and ownership-claim information |
+| `/api`              | API documentation                                 |
+| `/info`             | Redirect to `/api`                                |
+| `/privacy`          | Privacy policy                                    |
+| `/terms`            | Terms of use                                      |
 
 The footer also links to the [Honest Money manifesto](https://honest.money/manifesto).
 
@@ -100,7 +100,11 @@ curl --fail-with-body https://explorer.zerochill.com/api/getblockcount
 curl --fail-with-body https://explorer.zerochill.com/ext/getsummary
 ```
 
-The ZCU client also consumes `/api/v1/block/{hash-or-number}`, `/api/v1/tx/{hash}`, `/api/v1/address/{address}`, `/api/v1/mempool`, and `/api/v1/richlist`.
+The ZCU client also consumes `/api/v1/block/{hash-or-number}`, `/api/v1/block/{id}/txs`, `/api/v1/tx/{hash}`, `/api/v1/address/{address}?page=N`, `/api/v1/mempool`, and `/api/v1/richlist?limit=500`.
+
+Block headers do not embed transactions; the transaction-list response uses `txs`. Account history is paginated by the backend (currently 25 rows per page). Richlist responses use `holders`, `indexedSupply`, and per-holder `shareBps` (divide by 100 for percent). The explorer requests up to 500 ranked accounts and displays only the rows actually returned. Distribution uses precise balances against **indexed supply**, which is not independently verified circulating supply.
+
+The same-origin proxy accepts only known GET endpoints and bounded `limit`/`page` parameters. POST requests return `405`, and unsupported paths or invalid query parameters return `400` without being forwarded.
 
 ### Compatibility boundaries
 
@@ -142,6 +146,7 @@ This project was built with [Lovable](https://lovable.dev). Saving code to the r
 - Do not introduce invented balances, market prices, supply figures, transfers, or peer statistics.
 - For public bug reports, include the affected page, reproduction steps, and sanitized errors. Never include credentials or wallet recovery material.
 - Report security issues privately through the repository host's private vulnerability reporting feature if enabled; do not disclose sensitive exploit details in a public issue.
+- Run `bun test tests`, `bun run lint`, and `bun run build` before submitting changes. Repository checks run these commands on pushes and pull requests.
 
 ## License and public-release notes
 

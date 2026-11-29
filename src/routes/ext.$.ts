@@ -1,19 +1,84 @@
 import { createFileRoute } from "@tanstack/react-router";
-const UPSTREAM = "https://mempool.zerochill.com";
-const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, OPTIONS", "access-control-allow-headers": "Content-Type, Authorization" } as const;
-const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { ...CORS, "cache-control": "public, max-age=5" } });
-const text = (body: string, status = 200) => new Response(body, { status, headers: { ...CORS, "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=5" } });
-async function upstream(path: string) { const response = await fetch(`${UPSTREAM}${path}`, { headers: { accept: "application/json" } }); const contentType = response.headers.get("content-type") ?? ""; if (!contentType.includes("application/json")) return json({ error: "ZCU endpoint unavailable", path }, 501); return new Response(response.body, { status: response.status, headers: { ...CORS, "content-type": "application/json" } }); }
-export const Route = createFileRoute("/ext/$")({ server: { handlers: {
-  GET: async ({ params }) => { const parts = (params._splat ?? "").split("/").filter(Boolean); const method = parts[0] ?? ""; const arg = parts[1]; switch (method) {
-    case "getaddress": if (!arg) return text("address required",400); return upstream(`/api/v1/address/${arg}`);
-    case "getbalance": { if (!arg) return text("address required",400); const response = await fetch(`${UPSTREAM}/api/v1/address/${arg}`, { headers:{accept:"application/json"} }); if (!response.ok) return text("0"); const account = await response.json() as { balance?: string }; const wei = BigInt(account.balance ?? "0"); const whole = wei / 1_000_000_000_000_000_000n; const fraction = (wei % 1_000_000_000_000_000_000n).toString().padStart(18,"0").replace(/0+$/," ").trim(); return text(`${whole}${fraction ? `.${fraction}` : ""}`); }
-    case "gettx": if (!arg) return text("txid required",400); return upstream(`/api/v1/tx/${arg}`);
-    case "getlasttxs": case "getaddresstxs": return json({ error:"Transaction history is not exposed by the ZCU backend yet", method },501);
-    case "getcurrentprice": return json({ error:"DEX market adapter not configured" },503);
-    case "getnetworkpeers": case "getmoneysupply": case "getdistribution": return json({ error:"No truthful ZCU equivalent is exposed by the public backend", method },501);
-    case "getbasicstats": case "getsummary": { const response=await fetch(`${UPSTREAM}/api/v1/blocks`,{headers:{accept:"application/json"}}); if(!response.ok)return json({error:"ZCU block feed unavailable"},502); const blocks=await response.json() as {number:number;difficulty:string;gasUsed:number;gasLimit:number;txCount:number}[]; const latest=blocks[0]; return json({blockcount:latest?.number??0,difficulty:latest?.difficulty??"0",gasUsed:latest?.gasUsed??0,gasLimit:latest?.gasLimit??0,recentTxCount:blocks.reduce((sum,block)=>sum+block.txCount,0),chain:"ZCU"}); }
-    default: return json({ error:"Unknown legacy endpoint", method },404);
-  } },
-  OPTIONS: async () => new Response(null,{status:204,headers:{...CORS,"access-control-max-age":"86400"}}),
-} } });
+import {
+  apiErrorResponse,
+  jsonResponse,
+  textResponse,
+  upstreamData,
+  readOptions,
+} from "@/lib/zcu-http";
+import { ZCU_ADDRESS, ZCU_HASH } from "@/lib/zcu-config";
+import { exactZcuAmount, type ZcuAddress, type ZcuBlock } from "@/lib/zcu-api";
+
+export const Route = createFileRoute("/ext/$")({
+  server: {
+    handlers: {
+      GET: async ({ params, request }) => {
+        const parts = (params._splat ?? "").split("/");
+        const [method = "", arg] = parts;
+        if (parts.length > 2) return jsonResponse({ error: "Invalid endpoint path" }, 400);
+        try {
+          switch (method) {
+            case "getaddress":
+            case "getbalance": {
+              if (!ZCU_ADDRESS.test(arg ?? ""))
+                return jsonResponse({ error: "Valid address required" }, 400);
+              const query = new URL(request.url).searchParams;
+              const page = query.get("page");
+              if (page != null && !/^[1-9][0-9]{0,5}$/.test(page))
+                return jsonResponse({ error: "Valid page required" }, 400);
+              const account = await upstreamData<ZcuAddress>(
+                `address/${arg}${page ? `?page=${page}` : ""}`,
+              );
+              return method === "getbalance"
+                ? textResponse(exactZcuAmount(account.balance))
+                : jsonResponse(account);
+            }
+            case "gettx": {
+              if (!ZCU_HASH.test(arg ?? ""))
+                return jsonResponse({ error: "Valid transaction hash required" }, 400);
+              return jsonResponse(await upstreamData(`tx/${arg}`));
+            }
+            case "getlasttxs":
+            case "getaddresstxs":
+              return jsonResponse(
+                {
+                  error:
+                    "Legacy history format is not supported; use /api/v1/address/{address}?page=N for indexed account history",
+                  method,
+                },
+                501,
+              );
+            case "getcurrentprice":
+              return jsonResponse({ error: "DEX market adapter not configured" }, 503);
+            case "getnetworkpeers":
+            case "getmoneysupply":
+            case "getdistribution":
+              return jsonResponse(
+                { error: "No truthful ZCU equivalent is exposed by the public backend", method },
+                501,
+              );
+            case "getbasicstats":
+            case "getsummary": {
+              const blocks = await upstreamData<ZcuBlock[]>("blocks");
+              const latest = blocks[0];
+              if (!latest) throw new Error("Empty block feed");
+              return jsonResponse({
+                blockcount: latest.number,
+                difficulty: latest.difficulty,
+                gasUsed: latest.gasUsed,
+                gasLimit: latest.gasLimit,
+                recentTxCount: blocks.reduce((sum, block) => sum + block.txCount, 0),
+                chain: "ZCU",
+              });
+            }
+            default:
+              return jsonResponse({ error: "Unknown legacy endpoint", method }, 404);
+          }
+        } catch (error) {
+          return apiErrorResponse(error);
+        }
+      },
+      OPTIONS: readOptions,
+    },
+  },
+});

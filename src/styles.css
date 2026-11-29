@@ -95,22 +95,48 @@
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
-  html { color-scheme: light; }
-  html.dark { color-scheme: dark; }
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
   body {
     min-width: 320px;
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-body);
     letter-spacing: 0;
-    background-image: linear-gradient(color-mix(in oklab, var(--border) 20%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--border) 20%, transparent) 1px, transparent 1px);
+    background-image:
+      linear-gradient(color-mix(in oklab, var(--border) 20%, transparent) 1px, transparent 1px),
+      linear-gradient(
+        90deg,
+        color-mix(in oklab, var(--border) 20%, transparent) 1px,
+        transparent 1px
+      );
     background-size: 48px 48px;
     background-attachment: fixed;
   }
-  h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0; }
-  button, input, a { letter-spacing: 0; }
-  .font-mono, code, pre, .mono { font-family: var(--font-mono); }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: 0;
+  }
+  button,
+  input,
+  a {
+    letter-spacing: 0;
+  }
+  .font-mono,
+  code,
+  pre,
+  .mono {
+    font-family: var(--font-mono);
+  }
   .label-eyebrow {
     color: var(--color-muted-foreground);
     font-family: var(--font-mono);
@@ -121,7 +147,13 @@
   }
 }
 
-@utility shadow-signal { box-shadow: var(--signal-shadow); }
+@utility shadow-signal {
+  box-shadow: var(--signal-shadow);
+}
 @utility panel-scan {
-  background-image: linear-gradient(180deg, color-mix(in oklab, var(--primary) 4%, transparent), transparent 38%);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--primary) 4%, transparent),
+    transparent 38%
+  );
 }
