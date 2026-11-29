@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { HeadContent, Link, Outlet, Scripts, createRootRouteWithContext, useRouter } from "@tanstack/react-router";
+import { HeadContent, Link, Outlet, Scripts, createRootRouteWithContext, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
 import { Logo } from "@/components/Logo";
 import { SearchBar } from "@/components/SearchBar";
@@ -75,4 +75,4 @@ function SiteFooter() {
 
 function FooterGroup({ title, links }: { title: string; links: [string, string][] }) { return <div className="space-y-3"><div className="label-eyebrow">{title}</div><ul className="space-y-2 text-sm text-muted-foreground">{links.map(([to,label]) => <li key={to}><Link to={to} className="hover:text-primary">{label}</Link></li>)}</ul></div>; }
 function NotFound() { return <div className="mx-auto max-w-xl px-4 py-24 text-center"><div className="font-mono text-xs text-primary">ERR // 404</div><h1 className="mt-3 text-5xl font-extrabold uppercase italic">Unit not found</h1><p className="mt-3 text-muted-foreground">That protocol coordinate does not exist.</p><Link to="/" className="mt-6 inline-flex border border-primary px-4 py-2 text-sm text-primary hover:bg-primary hover:text-primary-foreground">Return to explorer</Link></div>; }
-function AppError({ error, reset }: { error: Error; reset: () => void }) { return <div className="mx-auto max-w-xl px-4 py-24 text-center"><div className="font-mono text-xs text-destructive">FEED INTERRUPTED</div><h1 className="mt-3 text-4xl font-extrabold uppercase italic">Protocol data unavailable</h1><p className="mt-3 text-sm text-muted-foreground">{error.message}</p><button type="button" onClick={reset} className="mt-6 border border-primary px-4 py-2 text-sm text-primary hover:bg-primary hover:text-primary-foreground">Retry feed</button></div>; }
+function AppError({ error, reset }: ErrorComponentProps) { return <div className="mx-auto max-w-xl px-4 py-24 text-center"><div className="font-mono text-xs text-destructive">FEED INTERRUPTED</div><h1 className="mt-3 text-4xl font-extrabold uppercase italic">Protocol data unavailable</h1><p className="mt-3 text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p><button type="button" onClick={reset} className="mt-6 border border-primary px-4 py-2 text-sm text-primary hover:bg-primary hover:text-primary-foreground">Retry feed</button></div>; }
