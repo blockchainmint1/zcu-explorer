@@ -77,6 +77,30 @@ describe("real ZCU response normalization", () => {
 });
 
 describe("safe public reads and resource errors", () => {
+  test("public reads use the Worker-compatible manual redirect mode", async () => {
+    globalThis.fetch = mock(async (_input, init) => {
+      if (init?.redirect !== "manual") throw new TypeError("Invalid redirect value");
+      return Response.json({ height: 68485 });
+    });
+    expect(await requestJson("https://mempool.zerochill.com/api/v1/blocks")).toEqual({
+      height: 68485,
+    });
+  });
+  test("redirects are rejected even when their body is valid JSON", async () => {
+    let calls = 0;
+    globalThis.fetch = mock(async () => {
+      calls += 1;
+      return new Response('{"height":1}', {
+        status: 302,
+        headers: { "content-type": "application/json", location: "https://example.com" },
+      });
+    });
+    await expect(requestJson("https://mempool.zerochill.com/api/v1/blocks")).rejects.toMatchObject({
+      status: 502,
+      message: "The ZCU data source returned an unexpected redirect.",
+    });
+    expect(calls).toBe(1);
+  });
   test("account query sends the requested history page", async () => {
     let url = "";
     globalThis.fetch = mock(async (input) => {

@@ -1,5 +1,7 @@
 # Explorer audit fixes
 
+- [x] Correct hosted-runtime request incompatibility and verify real-data reads; leave publishing pending external security review.
+
 - [x] Check the same real-data, missing-data, and safe-lookup rules across every page, search, and compatibility path; record what was read or run.
 - [x] Verify and adapt richlist, block transactions, account pagination, and transaction details to live API responses.
 - [x] Preserve page layout and return not-found responses for invalid or missing lookups.

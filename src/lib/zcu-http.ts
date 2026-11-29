@@ -21,11 +21,15 @@ export async function requestJson<T>(url: string): Promise<T> {
   try {
     response = await fetch(url, {
       headers: { accept: "application/json" },
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(15_000),
     });
   } catch {
     throw new ApiUnavailableError("The ZCU data source could not be reached.", 502);
+  }
+  // Workers support manual/follow only. Reject redirects without contacting their target.
+  if (response.status >= 300 && response.status < 400) {
+    throw new ApiUnavailableError("The ZCU data source returned an unexpected redirect.", 502);
   }
   if (!(response.headers.get("content-type") ?? "").includes("application/json")) {
     throw new ApiUnavailableError("This ZCU data feed is not available.", 502);
