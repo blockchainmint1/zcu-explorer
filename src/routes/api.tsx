@@ -5,7 +5,7 @@ const groups = [
     title: "Blocks",
     description: "Read recent units and inspect a block by hash or number.",
     endpoints: [
-      ["/api/v1/blocks?limit=50", "Recent units; limit requests 1–100"],
+      ["/api/v1/blocks", "Recent units; upstream currently returns 15 blocks"],
       ["/api/v1/block/{hash-or-number}", "Block header; transactions fetched separately"],
       ["/api/v1/block/{hash-or-number}/txs", "Block and transaction list (txs)"],
     ],
@@ -83,8 +83,8 @@ function ApiPage() {
         <code className="mt-2 block break-all font-mono text-sm">{ZCU_UPSTREAM}</code>
         <p className="mt-2 text-xs text-muted-foreground">
           The explorer also serves these allowlisted /api/v1 paths on its own origin. Public reads
-          only: GET and OPTIONS. Requested limits may exceed the number of records currently
-          indexed.
+          only: GET and OPTIONS. The blocks feed currently ignores limit requests and returns 15
+          records; richlist limits are honored, up to 500 available accounts.
         </p>
       </div>
       {groups.map((group) => (

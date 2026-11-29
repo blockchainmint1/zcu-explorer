@@ -7,5 +7,9 @@
 - Put pure regression tests under `tests/` and run them with Bun; this keeps test-only runtime types outside the application's source graph.
 - Apply baseline response-security headers in the SSR entry without blocking hydration or preview embedding; proxy handlers validate paths and responses before returning public data.
 - Public upstream fetches use manual redirects and reject every 3xx response; Workers reject redirect:error, and following redirects would bypass the fixed upstream boundary.
+- Repository CI executes the built Worker with Wrangler locally and verifies public reads; a successful build alone cannot catch Worker-only runtime failures.
+- Bare address URLs omit the page parameter and default to page one in shared query dependencies; explicit history pages remain URL-addressable without mandatory redirects.
+- Give SSR-rendered charts stable identifiers so server and client markup agree.
+- Embed the small brand mark in a source module for portable builds, retaining its asset pointer for provenance and older deployments; clones must not rely on Lovable-only image serving.
 - Keep the existing reusable UI kit as design-system building blocks; remove unused explorer/template code rather than deleting shared controls just because a current screen does not use them.
 - Use reviewed dependency overrides for patched build tools when compatible range updates cannot resolve an advisory; regression tests and the preview build must stay green.

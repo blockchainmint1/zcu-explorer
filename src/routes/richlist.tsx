@@ -164,7 +164,7 @@ function Distribution({ data }: { data: ZcuRichlist }) {
         role="img"
         aria-label={groups.map((g) => `${g.name}: ${g.value.toFixed(2)}%`).join(", ")}
       >
-        <PieChart width={220} height={220}>
+        <PieChart id="zcu-indexed-supply" width={220} height={220}>
           <Pie
             data={groups}
             dataKey="value"

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FeedError, ResourceNotFound } from "@/components/RouteFeedback";
 import { TransactionTable } from "@/components/TransactionTable";
 import { addressQO, formatZcu, shortHash } from "@/lib/zcu-api";
-import { parsePage } from "@/lib/zcu-config";
+import { addressSearch, parsePage } from "@/lib/zcu-config";
 import { CATEGORY_META, labelFor } from "@/lib/address-labels";
 
 export const Route = createFileRoute("/address/$address")({
@@ -24,10 +24,8 @@ export const Route = createFileRoute("/address/$address")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  validateSearch: (search: SearchSchemaInput & { page?: unknown }) => ({
-    page: parsePage(search.page),
-  }),
-  loaderDeps: ({ search }) => ({ page: search.page }),
+  validateSearch: (search: SearchSchemaInput & { page?: unknown }) => addressSearch(search),
+  loaderDeps: ({ search }) => ({ page: search.page ?? 1 }),
   loader: ({ params, location, context }) =>
     loadResource(() =>
       context.queryClient.ensureQueryData(
@@ -40,7 +38,7 @@ export const Route = createFileRoute("/address/$address")({
 });
 function AddressPage() {
   const { address } = Route.useParams();
-  const { page } = Route.useSearch();
+  const page = Route.useSearch().page ?? 1;
   const navigate = useNavigate();
   const { data: account } = useSuspenseQuery(addressQO(address, page));
   const label = labelFor(address);

@@ -12,3 +12,8 @@ jobs:
       - run: bun run lint
       - run: bun test tests
       - run: bun run build
+        env:
+          NITRO_PRESET: cloudflare-module
+      - name: Run built Worker and verify live public reads
+        run: bun run smoke:worker
+        timeout-minutes: 3

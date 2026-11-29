@@ -53,14 +53,15 @@ Private credentials must remain outside the repository. Any future `VITE_*` envi
 
 ### Available commands
 
-| Command             | Purpose                                            |
-| ------------------- | -------------------------------------------------- |
-| `bun run dev`       | Start the development server                       |
-| `bun run build`     | Create a production build                          |
-| `bun run build:dev` | Build using development mode                       |
-| `bun run preview`   | Preview the built application locally              |
-| `bun run lint`      | Run ESLint                                         |
-| `bun run format`    | Format project files with Prettier; modifies files |
+| Command                | Purpose                                             |
+| ---------------------- | --------------------------------------------------- |
+| `bun run dev`          | Start the development server                        |
+| `bun run build`        | Create a production build                           |
+| `bun run build:dev`    | Build using development mode                        |
+| `bun run preview`      | Preview the built application locally               |
+| `bun run smoke:worker` | Execute the built Worker and check real public data |
+| `bun run lint`         | Run ESLint                                          |
+| `bun run format`       | Format project files with Prettier; modifies files  |
 
 ## Routes
 
@@ -104,7 +105,7 @@ The ZCU client also consumes `/api/v1/block/{hash-or-number}`, `/api/v1/block/{i
 
 Block headers do not embed transactions; the transaction-list response uses `txs`. Account history is paginated by the backend (currently 25 rows per page). Richlist responses use `holders`, `indexedSupply`, and per-holder `shareBps` (divide by 100 for percent). The explorer requests up to 500 ranked accounts and displays only the rows actually returned. Distribution uses precise balances against **indexed supply**, which is not independently verified circulating supply.
 
-The same-origin proxy accepts only known GET endpoints and bounded `limit`/`page` parameters. POST requests return `405`, and unsupported paths or invalid query parameters return `400` without being forwarded.
+The same-origin proxy accepts only known GET endpoints and bounded `limit`/`page` parameters. The blocks endpoint currently ignores `limit` and returns 15 recent blocks; richlist honors limits up to 500 available accounts. POST requests return `405`, and unsupported paths or invalid query parameters return `400` without being forwarded.
 
 ### Compatibility boundaries
 
@@ -139,6 +140,14 @@ The application includes server-side rendering and API handlers; it is **not a s
 
 This project was built with [Lovable](https://lovable.dev). Saving code to the repository and publishing the live site are separate actions.
 
+The small header/footer logo is embedded in `src/assets/zcu-logo-inline.ts`, so a clone or self-hosted build does not need Lovable's asset service. The original asset pointer remains for provenance and earlier hosted versions.
+
+### Worker release check
+
+After a production build, `bun run smoke:worker` starts the generated Worker with local Wrangler/workerd, then checks the real homepage, blocks, mempool and compatibility responses. It does not deploy, authenticate to Cloudflare, or write chain data. A successful compile alone is not sufficient to catch runtime-only failures.
+
+Repository checks build with `NITRO_PRESET=cloudflare-module` and run this smoke check. It requires network access to the public ZCU upstream: an upstream outage deliberately fails the check rather than passing with fabricated data. The generated `.wrangler/deploy/config.json`, `.output/server/wrangler.json`, or `dist/server/wrangler.json` selects the built entry and asset directory. If none exists, the check fails instead of silently testing the development server.
+
 ## Contributing and responsible reporting
 
 - Keep changes focused and explain the problem, solution, and verification in your pull request.
@@ -146,7 +155,7 @@ This project was built with [Lovable](https://lovable.dev). Saving code to the r
 - Do not introduce invented balances, market prices, supply figures, transfers, or peer statistics.
 - For public bug reports, include the affected page, reproduction steps, and sanitized errors. Never include credentials or wallet recovery material.
 - Report security issues privately through the repository host's private vulnerability reporting feature if enabled; do not disclose sensitive exploit details in a public issue.
-- Run `bun test tests`, `bun run lint`, and `bun run build` before submitting changes. Repository checks run these commands on pushes and pull requests.
+- Run `bun test tests`, `bun run lint`, `bun run build`, and `bun run smoke:worker` before submitting changes. Repository checks run these commands on pushes and pull requests.
 
 ## License and public-release notes
 

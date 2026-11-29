@@ -9,7 +9,7 @@ import {
   api,
   formatGwei,
 } from "../src/lib/zcu-api";
-import { validatedApiPath, parsePage } from "../src/lib/zcu-config";
+import { validatedApiPath, parsePage, addressSearch } from "../src/lib/zcu-config";
 import { requestJson, proxyRead, ApiUnavailableError } from "../src/lib/zcu-http";
 import { loadResource } from "../src/lib/zcu-loading";
 
@@ -77,6 +77,14 @@ describe("real ZCU response normalization", () => {
 });
 
 describe("safe public reads and resource errors", () => {
+  test("bare account links do not add a default page parameter", () => {
+    expect(addressSearch({})).toEqual({});
+    expect(addressSearch({ page: null })).toEqual({});
+  });
+  test("explicit account history pages remain validated and shareable", () => {
+    expect(addressSearch({ page: "2" })).toEqual({ page: 2 });
+    expect(addressSearch({ page: "invalid" })).toEqual({ page: 1 });
+  });
   test("public reads use the Worker-compatible manual redirect mode", async () => {
     globalThis.fetch = mock(async (_input, init) => {
       if (init?.redirect !== "manual") throw new TypeError("Invalid redirect value");

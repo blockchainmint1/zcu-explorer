@@ -10,6 +10,11 @@ export function parsePage(value: unknown): number {
   return Number.isSafeInteger(page) && page >= 1 && page <= 1_000_000 ? page : 1;
 }
 
+/** Keep bare address URLs bare while retaining validated, shareable history pages. */
+export function addressSearch(search: { page?: unknown }): { page?: number } {
+  return search.page == null ? {} : { page: parsePage(search.page) };
+}
+
 /** Allow only known read endpoints and their documented bounded parameters. */
 export function validatedApiPath(path: string, search: URLSearchParams): string | null {
   if (path.length > 200 || /[%\\.]/.test(path)) return null;

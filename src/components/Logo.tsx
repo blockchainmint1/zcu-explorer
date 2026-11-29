@@ -1,4 +1,4 @@
-import zeroChillLogo from "@/assets/zcu-logo-small.webp.asset.json";
+import { zcuLogoUrl } from "@/assets/zcu-logo-inline";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
@@ -20,7 +20,7 @@ export function LogoMark({ className = "" }: { className?: string }) {
       className={`inline-flex overflow-hidden rounded-sm border border-primary/40 bg-secondary ${className}`}
     >
       <img
-        src={zeroChillLogo.url}
+        src={zcuLogoUrl}
         alt=""
         width={96}
         height={96}
